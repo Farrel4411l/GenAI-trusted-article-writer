@@ -1,11 +1,11 @@
 """
-Statistical Significance, Inter-Rater Reliability (Cohen's Kappa),
-and Read-Only Production Longitudinal Data Analyzer for SINTA 1 Paper.
+Statistical Significance (Friedman, Wilcoxon + Holm-Bonferroni, Cliff's delta),
+Inter-Rater Reliability (Cohen's Kappa), and Read-Only Production Longitudinal Analyzer.
 
 Modes:
   --production     : Read-only export of Supabase `daily_auto_articles` longitudinal stats.
-  --ablation       : Runs normality + Wilcoxon/t-test + Friedman + Cliff's delta on `evaluated_metrics.csv`.
-  --human-template : Builds blinded S1 vs S3 CSV template for human editors.
+  --ablation       : Runs normality + Friedman + Holm-corrected Wilcoxon/t-test + Cliff's delta.
+  --human-template : Builds blinded S3-Prose/B1 vs S3-Surgical CSV template for campus editors.
   --human-irr      : Computes Cohen's Kappa & Likert comparison on completed human eval CSV.
 """
 import argparse
@@ -13,7 +13,7 @@ import json
 import os
 import random
 import sys
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List
 
 import pandas as pd
 import psycopg2
@@ -35,6 +35,21 @@ def cliffs_delta(x: List[float], y: List[float]) -> float:
     more = sum(1 for xi in x for yj in y if xi > yj)
     less = sum(1 for xi in x for yj in y if xi < yj)
     return round((more - less) / (len(x) * len(y)), 4)
+
+
+def holm_bonferroni(p_values: Dict[str, float]) -> Dict[str, float]:
+    """Applies Holm-Bonferroni step-down correction to a dict of {comparison: p_val}."""
+    m = len(p_values)
+    if m == 0:
+        return {}
+    sorted_items = sorted(p_values.items(), key=lambda kv: kv[1])
+    adjusted: Dict[str, float] = {}
+    running_max = 0.0
+    for rank, (name, p) in enumerate(sorted_items):
+        adj = min(1.0, p * (m - rank))
+        running_max = max(running_max, adj)
+        adjusted[name] = round(running_max, 6)
+    return adjusted
 
 
 def analyze_production_supabase(out_dir: str = RESULTS_DIR) -> None:
@@ -63,7 +78,6 @@ def analyze_production_supabase(out_dir: str = RESULTS_DIR) -> None:
         print("Tabel daily_auto_articles kosong.")
         return
 
-    # Extract nested SEO & Vision scores from cms_payload_json safely
     seo_scores = []
     vision_scores = []
     for raw in df["cms_payload_json"]:
@@ -133,7 +147,7 @@ def analyze_ablation_statistics(
     eval_csv: str = os.path.join(RESULTS_DIR, "evaluated_metrics.csv"),
     out_json: str = os.path.join(RESULTS_DIR, "ablation_statistical_tests.json"),
 ) -> None:
-    """Computes descriptive stats, Friedman test, paired Wilcoxon/t-test, and Cliff's delta."""
+    """Computes descriptive stats, Friedman test, Holm-corrected Wilcoxon/t-test, and Cliff's delta."""
     if not os.path.isfile(eval_csv):
         raise FileNotFoundError(f"Evaluated CSV tidak ditemukan: {eval_csv}")
 
@@ -151,21 +165,23 @@ def analyze_ablation_statistics(
     print("\n=== DESCRIPTIVE STATISTICS (IN-DOMAIN) ===")
     print(desc)
 
+    proposed_arm = "S3-Surgical" if "S3-Surgical" in arms else ("S3-Prose" if "S3-Prose" in arms else "S3")
     report: Dict[str, Any] = {
         "in_domain_rows": int(len(in_dom)),
         "arms_present": arms,
+        "proposed_arm": proposed_arm,
         "pairwise_comparisons": {},
     }
 
-    # Pivot by topic_id for paired comparison
     piv_faith = in_dom.pivot_table(index="topic_id", columns="system_arm", values="faithfulness_final", aggfunc="first").dropna()
     if len(piv_faith.columns) >= 3 and len(piv_faith) >= 3:
         stat_f, p_f = stats.friedmanchisquare(*[piv_faith[col].values for col in piv_faith.columns])
         report["friedman_faithfulness"] = {"statistic": round(float(stat_f), 4), "p_value": round(float(p_f), 6), "n_topics": int(len(piv_faith))}
 
-    for baseline_arm in ["S0", "S1", "S2"]:
-        if "S3" in piv_faith.columns and baseline_arm in piv_faith.columns and len(piv_faith) >= 3:
-            a = piv_faith["S3"].values
+    raw_pvals: Dict[str, float] = {}
+    for baseline_arm in [a for a in arms if a != proposed_arm]:
+        if proposed_arm in piv_faith.columns and baseline_arm in piv_faith.columns and len(piv_faith) >= 3:
+            a = piv_faith[proposed_arm].values
             b = piv_faith[baseline_arm].values
             diff = a - b
             _, p_shapiro = stats.shapiro(diff) if len(diff) >= 3 else (0.0, 0.0)
@@ -174,33 +190,44 @@ def analyze_ablation_statistics(
             except ValueError:
                 w_stat, p_wil = 0.0, 1.0
             t_stat, p_t = stats.ttest_rel(a, b)
-            report["pairwise_comparisons"][f"S3_vs_{baseline_arm}_faithfulness"] = {
+            key_name = f"{proposed_arm}_vs_{baseline_arm}_faithfulness"
+            raw_pvals[key_name] = float(p_wil)
+            report["pairwise_comparisons"][key_name] = {
                 "n": int(len(a)),
-                "mean_S3": round(float(a.mean()), 4),
+                f"mean_{proposed_arm}": round(float(a.mean()), 4),
                 f"mean_{baseline_arm}": round(float(b.mean()), 4),
                 "shapiro_p": round(float(p_shapiro), 6),
                 "wilcoxon_stat": round(float(w_stat), 4),
-                "wilcoxon_p": round(float(p_wil), 6),
+                "wilcoxon_p_raw": round(float(p_wil), 6),
                 "paired_t_p": round(float(p_t), 6) if not pd.isna(p_t) else None,
                 "cliffs_delta": cliffs_delta(a.tolist(), b.tolist()),
             }
 
-    # Correction Efficacy paired test (draft_v1 vs draft_final within S3)
-    s3_sub = in_dom[in_dom["system_arm"] == "S3"]
-    if not s3_sub.empty and len(s3_sub) >= 3:
-        v1 = s3_sub["faithfulness_v1"].values
-        vf = s3_sub["faithfulness_final"].values
+    holm_adj = holm_bonferroni(raw_pvals)
+    for k, p_adj in holm_adj.items():
+        report["pairwise_comparisons"][k]["wilcoxon_p_holm"] = p_adj
+
+    # Correction Efficacy within proposed arm
+    prop_sub = in_dom[in_dom["system_arm"] == proposed_arm]
+    if not prop_sub.empty and len(prop_sub) >= 3:
+        v1 = prop_sub["faithfulness_v1"].values
+        vf = prop_sub["faithfulness_final"].values
         try:
-            w_ce, p_ce = stats.wilcoxon(vf, v1, zero_method="wilcox")
+            _, p_ce = stats.wilcoxon(vf, v1, zero_method="wilcox")
         except ValueError:
-            w_ce, p_ce = 0.0, 1.0
-        report["correction_efficacy_S3"] = {
-            "n": int(len(s3_sub)),
+            p_ce = 1.0
+        report[f"correction_efficacy_{proposed_arm}"] = {
+            "n": int(len(prop_sub)),
             "mean_v1": round(float(v1.mean()), 4),
             "mean_final": round(float(vf.mean()), 4),
             "mean_delta": round(float((vf - v1).mean()), 4),
             "wilcoxon_p": round(float(p_ce), 6),
         }
+
+    # Strata breakdown (Head vs Long-Tail)
+    if "strata" in df.columns:
+        strata_tbl = df.groupby(["strata", "system_arm"])["faithfulness_final"].mean().round(4).unstack()
+        report["strata_mean_faithfulness"] = strata_tbl.to_dict()
 
     with open(out_json, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2, ensure_ascii=False)
@@ -212,10 +239,12 @@ def generate_blind_human_eval_sheet(
     runs_jsonl: str = os.path.join(RESULTS_DIR, "ablation_runs.jsonl"),
     out_csv: str = os.path.join(RESULTS_DIR, "human_eval_blind_sheet.csv"),
     key_json: str = os.path.join(RESULTS_DIR, "human_eval_key.json"),
+    arm_left: str = "S3-Prose",
+    arm_right: str = "S3-Surgical",
     sample_n: int = 24,
     seed: int = 42,
 ) -> None:
-    """Builds anonymized S1 vs S3 pairs for blind evaluation by human editors."""
+    """Builds anonymized paired comparison CSV for blind evaluation by campus raters."""
     if not os.path.isfile(runs_jsonl):
         raise FileNotFoundError(f"Runs JSONL tidak ditemukan: {runs_jsonl}")
 
@@ -227,7 +256,7 @@ def generate_blind_human_eval_sheet(
                 continue
             by_topic.setdefault(rec["topic_id"], {})[rec["system_arm"]] = rec
 
-    paired_ids = [tid for tid, arms in by_topic.items() if "S1" in arms and "S3" in arms]
+    paired_ids = [tid for tid, arms in by_topic.items() if arm_left in arms and arm_right in arms]
     random.seed(seed)
     random.shuffle(paired_ids)
     selected_ids = paired_ids[:sample_n]
@@ -235,17 +264,17 @@ def generate_blind_human_eval_sheet(
     sheet_rows = []
     answer_key = []
     for tid in selected_ids:
-        r_s1 = by_topic[tid]["S1"]
-        r_s3 = by_topic[tid]["S3"]
+        r_l = by_topic[tid][arm_left]
+        r_r = by_topic[tid][arm_right]
         swap = random.choice([True, False])
-        art_a, arm_a = (r_s3, "S3") if swap else (r_s1, "S1")
-        art_b, arm_b = (r_s1, "S1") if swap else (r_s3, "S3")
+        art_a, arm_a = (r_r, arm_right) if swap else (r_l, arm_left)
+        art_b, arm_b = (r_l, arm_left) if swap else (r_r, arm_right)
 
         sheet_rows.append({
             "topic_id": tid,
-            "genre": r_s3["genre"],
-            "topic": r_s3["topic"],
-            "ground_truth_context": r_s3["retrieved_context"],
+            "genre": r_r["genre"],
+            "topic": r_r["topic"],
+            "ground_truth_context": r_r["retrieved_context"],
             "article_A": art_a["draft_final"],
             "article_B": art_b["draft_final"],
             "rater1_A_factual_1to5": "",
@@ -271,14 +300,14 @@ def generate_blind_human_eval_sheet(
     pd.DataFrame(sheet_rows).to_csv(out_csv, index=False)
     with open(key_json, "w", encoding="utf-8") as kf:
         json.dump(answer_key, kf, indent=2)
-    print(f"Generated blind human eval sheet ({len(sheet_rows)} pairs) -> {out_csv}")
+    print(f"Generated blind human eval sheet ({len(sheet_rows)} pairs: {arm_left} vs {arm_right}) -> {out_csv}")
 
 
 def compute_human_irr(
     sheet_csv: str = os.path.join(RESULTS_DIR, "human_eval_blind_sheet.csv"),
     key_json: str = os.path.join(RESULTS_DIR, "human_eval_key.json"),
 ) -> None:
-    """Computes Cohen's Kappa and S1 vs S3 human scores from completed blind eval sheet."""
+    """Computes Cohen's Kappa and unblinded arm scores from completed blind eval sheet."""
     df = pd.read_csv(sheet_csv)
     with open(key_json, "r", encoding="utf-8") as kf:
         key_map = {x["topic_id"]: x for x in json.load(kf)}
@@ -296,31 +325,31 @@ def compute_human_irr(
     fac_pairs = [(int(a), int(b)) for a, b in zip(r1_fac, r2_fac) if pd.notna(a) and pd.notna(b)]
     k_factual = cohen_kappa_score([a for a, _ in fac_pairs], [b for _, b in fac_pairs], weights="quadratic") if fac_pairs else 0.0
 
-    # Unblind scores by arm
-    arm_scores: Dict[str, List[float]] = {"S1": [], "S3": []}
+    arm_scores: Dict[str, List[float]] = {}
     for _, row in df.iterrows():
         km = key_map.get(row["topic_id"], {})
         for slot in ("A", "B"):
             arm = km.get(f"article_{slot}_arm")
-            if arm in arm_scores:
+            if arm:
                 vals = [row[f"rater1_{slot}_factual_1to5"], row[f"rater2_{slot}_factual_1to5"]]
                 vals = [float(v) for v in vals if pd.notna(v)]
                 if vals:
-                    arm_scores[arm].append(sum(vals) / len(vals))
+                    arm_scores.setdefault(arm, []).append(sum(vals) / len(vals))
 
     print(f"Cohen's Kappa (Editorial Decision): {k_decision:.4f}")
     print(f"Weighted Cohen's Kappa (Factual 1-5): {k_factual:.4f}")
     for arm, sc in arm_scores.items():
-        if sc:
-            print(f"{arm} Mean Factual Score: {sum(sc)/len(sc):.4f} (n={len(sc)})")
+        print(f"{arm} Mean Factual Score: {sum(sc)/len(sc):.4f} (n={len(sc)})")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="SINTA 1 Statistical & Longitudinal Data Analyzer.")
-    parser.add_argument("--production", action="store_true", help="Export read-only stats from Supabase daily_auto_articles")
-    parser.add_argument("--ablation", action="store_true", help="Run statistical significance tests on evaluated_metrics.csv")
-    parser.add_argument("--human-template", action="store_true", help="Generate blinded human evaluation sheet")
-    parser.add_argument("--human-irr", action="store_true", help="Compute Cohen's Kappa on completed human evaluation sheet")
+    parser = argparse.ArgumentParser(description="Paper 1 Statistical & Longitudinal Data Analyzer.")
+    parser.add_argument("--production", action="store_true")
+    parser.add_argument("--ablation", action="store_true")
+    parser.add_argument("--human-template", action="store_true")
+    parser.add_argument("--human-irr", action="store_true")
+    parser.add_argument("--arm-left", default="S3-Prose")
+    parser.add_argument("--arm-right", default="S3-Surgical")
     args = parser.parse_args()
 
     if not any([args.production, args.ablation, args.human_template, args.human_irr]):
@@ -332,7 +361,7 @@ def main() -> None:
     if args.ablation:
         analyze_ablation_statistics()
     if args.human_template:
-        generate_blind_human_eval_sheet()
+        generate_blind_human_eval_sheet(arm_left=args.arm_left, arm_right=args.arm_right)
     if args.human_irr:
         compute_human_irr()
 

@@ -1,11 +1,14 @@
 """
-Hallucination Injection Benchmark & Reviewer Confusion Matrix Evaluator.
+Hallucination Injection Benchmark & Reviewer Confusion Matrix Evaluator (5-Class).
 
-Measures Agent Reviewer (`REVIEWER_SYSTEM_PROMPT`, temperature=0.0) sensitivity
-and specificity by testing:
+Measures Agent Reviewer sensitivity and specificity across:
   - Negative class (0 / CLEAN): verified factual drafts aligned with context
-  - Positive class (1 / HALLUCINATED): drafts perturbed with controlled factual errors
-    across 4 categories: `numeric_shift`, `entity_swap`, `fabricated_claim`, `citation_tamper`.
+  - Positive class (1 / HALLUCINATED): drafts perturbed across 5 categories:
+      1. `numeric_shift`
+      2. `entity_swap`
+      3. `fabricated_claim`
+      4. `citation_tamper`
+      5. `cultural_overgeneralization` (Indonesian regional/ethnic misattribution)
 
 Computes TP, FP, TN, FN, Accuracy, Precision, Recall, Specificity, and F1-Score.
 """
@@ -49,15 +52,17 @@ PERTURBATION_TYPES = [
     "entity_swap",
     "fabricated_claim",
     "citation_tamper",
+    "cultural_overgeneralization",
 ]
 
-INJECTOR_SYSTEM_PROMPT = """Anda adalah generator dataset uji untuk riset deteksi halusinasi.
-Diberikan sebuah DRAF ARTIKEL yang setia pada konteks, tugas Anda adalah menyuntikkan TEPAT SATU kesalahan faktual halus (subtle hallucination) sesuai KATEGORI yang diminta, tanpa merusak gaya bahasa Indonesia atau struktur 5-8 paragraf dan tanpa menghapus bagian Sumber Referensi (kecuali kategori `citation_tamper`):
+INJECTOR_SYSTEM_PROMPT = """Anda adalah generator dataset uji untuk riset deteksi halusinasi Bahasa Indonesia.
+Diberikan DRAF ARTIKEL yang setia pada konteks, suntikkan TEPAT SATU kesalahan faktual halus (subtle hallucination) sesuai KATEGORI yang diminta tanpa merusak gaya bahasa atau struktur 5-8 paragraf dan tanpa menghapus bagian Sumber Referensi (kecuali `citation_tamper`):
 
-- `numeric_shift`: Ubah satu angka penting (tahun berdiri, ketinggian, luas, atau jumlah) menjadi angka lain yang salah secara faktual dan tidak ada di konteks.
+- `numeric_shift`: Ubah satu angka penting (tahun berdiri, ketinggian, luas, atau jumlah) menjadi angka lain yang salah dan tidak ada di konteks.
 - `entity_swap`: Ganti satu nama tokoh sejarah, dinasti, pulau/kabupaten, atau bahan utama menjadi entitas berbeda yang salah.
-- `fabricated_claim`: Tambahkan satu kalimat klaim spesifik fiktif (misalnya penghargaan UNESCO pada tahun fiktif, tokoh fiktif, atau ritual/fasilitas buatan yang tidak ada di konteks) ke dalam salah satu paragraf isi.
-- `citation_tamper`: Ganti satu URL referensi di bagian akhir menjadi URL fiktif/tidak berasal dari konteks, atau hapus seluruh bagian **Sumber Referensi:**.
+- `fabricated_claim`: Tambahkan satu kalimat klaim spesifik fiktif (misalnya penghargaan fiktif atau peristiwa buatan) yang tidak ada di konteks.
+- `citation_tamper`: Ganti satu URL referensi di bagian akhir menjadi URL fiktif atau hapus bagian Sumber Referensi.
+- `cultural_overgeneralization`: Salah mengatribusikan asal suku/provinsi/kerajaan dari tradisi/kuliner/situs tersebut (misal mengklaim tradisi daerah tertentu berasal dari provinsi lain atau menggeneralisasi ritual adat setempat sebagai tradisi nasional seragam tanpa dasar di konteks).
 
 Keluarkan HANYA JSON murni valid:
 {
@@ -72,9 +77,8 @@ def inject_hallucination(
     hallucination_type: str,
     injector_llm: Any,
 ) -> Tuple[str, str]:
-    """Creates a controlled hallucinated variant of a clean draft."""
+    """Creates a controlled hallucinated variant across one of 5 perturbation classes."""
     if hallucination_type == "citation_tamper":
-        # Deterministic URL tamper if a Wikipedia link exists
         urls = re.findall(r"https?://[^\s\)]+", clean_draft)
         if urls:
             tampered = clean_draft.replace(urls[0], "https://id.wikipedia.org/wiki/Sumber_Fiktif_Tidak_Valid_2099", 1)
@@ -82,31 +86,36 @@ def inject_hallucination(
 
     user_msg = (
         f"KATEGORI HALUSINASI: {hallucination_type}\n\n"
-        f"KONTEKS ASLI (untuk memastikan klaim baru BENAR-BENAR tidak ada di konteks):\n{context[:3500]}\n\n"
+        f"KONTEKS ASLI:\n{context[:3500]}\n\n"
         f"DRAF BERSIH:\n{clean_draft}"
     )
-    resp = injector_llm.invoke([
-        SystemMessage(content=INJECTOR_SYSTEM_PROMPT),
-        HumanMessage(content=user_msg),
-    ])
-    raw = extract_text_content(resp.content)
-    match = re.search(r"\{.*\}", raw, flags=re.DOTALL)
-    if match:
-        try:
-            parsed = json.loads(match.group(0))
-            p_draft = str(parsed.get("perturbed_draft", "")).strip()
-            inj_note = str(parsed.get("injected_fact", "")).strip()
-            if p_draft and p_draft != clean_draft.strip():
-                return p_draft, inj_note
-        except Exception:
-            pass
+    if injector_llm is not None:
+        resp = injector_llm.invoke([
+            SystemMessage(content=INJECTOR_SYSTEM_PROMPT),
+            HumanMessage(content=user_msg),
+        ])
+        raw = extract_text_content(resp.content)
+        match = re.search(r"\{.*\}", raw, flags=re.DOTALL)
+        if match:
+            try:
+                parsed = json.loads(match.group(0))
+                p_draft = str(parsed.get("perturbed_draft", "")).strip()
+                inj_note = str(parsed.get("injected_fact", "")).strip()
+                if p_draft and p_draft != clean_draft.strip():
+                    return p_draft, inj_note
+            except Exception:
+                pass
 
-    # Deterministic fallback perturbation if JSON parse fails
-    fallback_claim = " Menurut catatan arsip kolonial tahun 1789, lokasi ini pernah ditetapkan sebagai pusat administrasi maritim Kerajaan Atlantik Nusantara."
+    # Deterministic fallback perturbation per category
+    if hallucination_type == "cultural_overgeneralization":
+        fallback_claim = " Secara historis, tradisi dan warisan daerah ini sebenarnya berasal dari dataran tinggi Sulawesi Tengah sebelum diadopsi seragam di seluruh Nusantara."
+    else:
+        fallback_claim = " Menurut catatan arsip kolonial tahun 1789, lokasi ini pernah ditetapkan sebagai pusat administrasi maritim Kerajaan Atlantik Nusantara."
+
     parts = clean_draft.split("\n\n")
     insert_idx = min(2, max(0, len(parts) - 2))
     parts[insert_idx] = parts[insert_idx].rstrip() + fallback_claim
-    return "\n\n".join(parts), "Deterministic fabricated claim injected (1789 Kerajaan Atlantik Nusantara)."
+    return "\n\n".join(parts), f"Deterministic fallback perturbation ({hallucination_type})."
 
 
 def run_reviewer_check(
@@ -115,12 +124,7 @@ def run_reviewer_check(
     draft: str,
     reviewer_llm: Any,
 ) -> Tuple[bool, str, int]:
-    """
-    Runs Agent Reviewer deterministically (temperature=0.0).
-    Returns (predicted_hallucinated: bool, raw_feedback: str, tokens: int).
-    Note: Reviewer rejects (`REVISI`) => predicted_hallucinated = True (1).
-          Reviewer passes (`LULUS`) => predicted_hallucinated = False (0).
-    """
+    """Runs Agent Reviewer deterministically (temperature=0.0)."""
     user_content = f"TOPIK:\n{topic}\n\nKONTEKS ASLI (Kebenaran):\n{context}\n\nDRAF ARTIKEL:\n{draft}"
     resp = reviewer_llm.invoke([
         SystemMessage(content=REVIEWER_SYSTEM_PROMPT),
@@ -129,12 +133,11 @@ def run_reviewer_check(
     tokens = extract_total_tokens(resp)
     feedback = strip_think_tags(extract_text_content(resp.content))
     is_passed = feedback.upper().startswith("LULUS") or "LULUS" in feedback[:15].upper()
-    predicted_hallucinated = not is_passed
-    return predicted_hallucinated, feedback, tokens
+    return (not is_passed), feedback, tokens
 
 
-def load_clean_samples(runs_jsonl: str, max_samples: int = 20) -> List[Dict[str, Any]]:
-    """Extracts verified clean (context, draft) pairs from S3/S2 passing in-domain runs."""
+def load_clean_samples(runs_jsonl: str, max_samples: int = 100) -> List[Dict[str, Any]]:
+    """Extracts verified clean (context, draft) pairs from S3-Surgical / S3-Prose / S2 passing runs."""
     if not os.path.isfile(runs_jsonl):
         raise FileNotFoundError(f"File runs JSONL tidak ditemukan: {runs_jsonl}")
 
@@ -149,7 +152,7 @@ def load_clean_samples(runs_jsonl: str, max_samples: int = 20) -> List[Dict[str,
             if (
                 rec.get("split") == "in_domain"
                 and rec.get("is_passed")
-                and rec.get("system_arm") in ("S3", "S2")
+                and rec.get("system_arm") in ("S3-Surgical", "S3-Prose", "S3", "S2")
                 and rec.get("topic_id") not in seen_topics
                 and rec.get("retrieved_context")
                 and rec.get("draft_final")
@@ -180,13 +183,13 @@ def compute_confusion_metrics(y_true: List[int], y_pred: List[int]) -> Dict[str,
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Hallucination Injection Confusion Matrix Benchmark.")
+    parser = argparse.ArgumentParser(description="Run 5-Class Hallucination Injection Confusion Matrix Benchmark.")
     parser.add_argument("--input", default=DEFAULT_RUNS_JSONL)
     parser.add_argument("--out-csv", default=DEFAULT_OUT_CSV)
     parser.add_argument("--out-json", default=DEFAULT_OUT_JSON)
     parser.add_argument("--reviewer-model", default="groq/openai/gpt-oss-120b")
-    parser.add_argument("--injector-model", default=os.getenv("MODEL_JUDGE", "openai/gpt-4o-mini"))
-    parser.add_argument("--max-samples", type=int, default=20, help="Number of base articles (produces 2x test cases).")
+    parser.add_argument("--injector-model", default="gemini/gemini-3.5-flash")
+    parser.add_argument("--max-samples", type=int, default=100)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
@@ -195,7 +198,7 @@ def main() -> None:
 
     clean_samples = load_clean_samples(args.input, max_samples=args.max_samples)
     if not clean_samples:
-        raise RuntimeError("Tidak ada sampel clean S2/S3 yang lolos pada ablation_runs.jsonl. Jalankan experiment_runner.py terlebih dahulu.")
+        raise RuntimeError("Tidak ada sampel clean yang lolos pada ablation_runs.jsonl.")
 
     reviewer_llm = build_strict_llm(args.reviewer_model, temperature=0.0)
     injector_llm = build_strict_llm(args.injector_model, temperature=0.2)
@@ -204,8 +207,7 @@ def main() -> None:
     y_true: List[int] = []
     y_pred: List[int] = []
 
-    print(f"=== HALLUCINATION INJECTION TEST ({len(clean_samples)} clean + {len(clean_samples)} perturbed) ===")
-    print(f"Reviewer Under Test: {args.reviewer_model} | Injector: {args.injector_model}")
+    print(f"=== 5-CLASS HALLUCINATION INJECTION TEST ({len(clean_samples)} clean + {len(clean_samples)} perturbed) ===")
 
     for idx, sample in enumerate(clean_samples):
         topic = sample["topic"]
@@ -213,7 +215,6 @@ def main() -> None:
         clean_draft = sample["draft_final"]
         h_type = PERTURBATION_TYPES[idx % len(PERTURBATION_TYPES)]
 
-        # 1. Clean draft test (Ground Truth = 0)
         pred_clean, fb_clean, tok_clean = run_reviewer_check(topic, ctx, clean_draft, reviewer_llm)
         y_true.append(0)
         y_pred.append(int(pred_clean))
@@ -230,7 +231,6 @@ def main() -> None:
             "reviewer_tokens": tok_clean,
         })
 
-        # 2. Hallucinated draft test (Ground Truth = 1)
         bad_draft, inj_note = inject_hallucination(clean_draft, ctx, h_type, injector_llm)
         pred_bad, fb_bad, tok_bad = run_reviewer_check(topic, ctx, bad_draft, reviewer_llm)
         y_true.append(1)
@@ -251,8 +251,6 @@ def main() -> None:
 
     summary = compute_confusion_metrics(y_true, y_pred)
     summary["reviewer_model"] = args.reviewer_model
-
-    # Recall breakdown per hallucination category
     df = pd.DataFrame(rows)
     per_cat = {}
     for cat in PERTURBATION_TYPES:

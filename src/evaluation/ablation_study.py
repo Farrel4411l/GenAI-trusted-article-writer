@@ -1,79 +1,92 @@
 """
-Unified Entry Point for the SINTA 1 4-Arm Ablation Study.
+Unified Entry Point for the Paper 1 Two-Tier Ablation Study (ACV-RAG & NusantaraFact-250).
 
-Fixes legacy signature mismatches with `src.retriever.search.search_context`
-and wraps `experiment_runner` + `ragas_eval` into a reproducible CLI workflow.
+Connects `experiment_runner.py` (Frozen Corpus Snapshot) + `ragas_eval.py` / `nli_judge.py`
+with a `--pilot` (N=12 stratified topics for Gate 3) and `--tier1` / `--tier2` modes.
 """
 import argparse
+import json
 import os
 import sys
+import time
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from src.evaluation.experiment_runner import (
+    ALL_ARMS,
     DEFAULT_BENCHMARK_PATH,
+    DEFAULT_FROZEN_CORPUS,
     DEFAULT_OUTPUT_JSONL,
     load_completed_keys,
     run_single_arm,
 )
-from src.evaluation._eval_utils import install_isolated_pgvector_nullpool
 from src.evaluation.ragas_eval import (
     DEFAULT_EVAL_CSV,
     DEFAULT_EVAL_JSONL,
     evaluate_ablation_jsonl,
 )
-import json
-import time
+from src.evaluation.retrieval_baselines import FrozenCorpusIndex
+
+
+def select_pilot_topics(topics: list, n_per_genre: int = 2) -> list:
+    """Selects a balanced N=12 pilot subset (2 per genre + 2 OOC + 2 counterfactual)."""
+    picked = []
+    genre_counts = {}
+    for t in topics:
+        if t.get("strata") in ("head", "long_tail"):
+            g = t["genre"]
+            if genre_counts.get(g, 0) < n_per_genre:
+                picked.append(t)
+                genre_counts[g] = genre_counts.get(g, 0) + 1
+    oocs = [t for t in topics if t.get("strata") == "out_of_context"][:2]
+    cfs = [t for t in topics if t.get("strata") == "counterfactual"][:2]
+    return picked + oocs + cfs
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run SINTA 1 Ablation Study (S0, S1, S2, S3) + Independent Judge.")
+    parser = argparse.ArgumentParser(description="Run Paper 1 Pilot / Tier-1 / Tier-2 Ablation Study.")
     parser.add_argument("--benchmark", default=DEFAULT_BENCHMARK_PATH)
+    parser.add_argument("--corpus", default=DEFAULT_FROZEN_CORPUS)
     parser.add_argument("--runs-jsonl", default=DEFAULT_OUTPUT_JSONL)
     parser.add_argument("--eval-jsonl", default=DEFAULT_EVAL_JSONL)
     parser.add_argument("--eval-csv", default=DEFAULT_EVAL_CSV)
-    parser.add_argument("--arms", nargs="+", default=["S0", "S1", "S2", "S3"], choices=["S0", "S1", "S2", "S3"])
+    parser.add_argument("--arms", nargs="+", default=["B1", "B2", "S3-Prose", "S3-Surgical"], choices=ALL_ARMS)
     parser.add_argument("--writer-model", default="gemini/gemini-3.5-flash")
     parser.add_argument("--reviewer-model", default="groq/openai/gpt-oss-120b")
     parser.add_argument("--judge-model", default=os.getenv("MODEL_JUDGE", "openai/gpt-4o-mini"))
-    parser.add_argument("--quick", action="store_true", help="Run 1 topic per genre (4 topics total) as a smoke/pilot run.")
+    parser.add_argument("--pilot", action="store_true", help="Run N=12 stratified pilot for Gate 3 audit.")
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--cooldown", type=float, default=2.0)
-    parser.add_argument("--skip-eval", action="store_true", help="Only run generation, skip independent judge scoring.")
+    parser.add_argument("--no-cross-encoder", action="store_true")
+    parser.add_argument("--skip-eval", action="store_true", help="Only generate drafts; score later via OpenAI Batch API + NLI.")
     args = parser.parse_args()
 
-    install_isolated_pgvector_nullpool()
     os.makedirs(os.path.dirname(args.runs_jsonl), exist_ok=True)
-
     with open(args.benchmark, "r", encoding="utf-8") as f:
         topics = json.load(f)
 
-    if args.quick:
-        picked = []
-        seen_genres = set()
-        for t in topics:
-            if t.get("split") == "in_domain" and t["genre"] not in seen_genres:
-                picked.append(t)
-                seen_genres.add(t["genre"])
-        topics = picked
+    if args.pilot:
+        topics = select_pilot_topics(topics)
     elif args.limit > 0:
         topics = topics[: args.limit]
 
+    frozen_index = FrozenCorpusIndex(corpus_jsonl=args.corpus, use_cross_encoder=not args.no_cross_encoder)
     completed = load_completed_keys(args.runs_jsonl)
-    print(f"=== ABLATION STUDY ({len(topics)} topics x {len(args.arms)} arms) ===")
+    print(f"=== PAPER 1 ABLATION STUDY ({len(topics)} topics x {len(args.arms)} arms) ===")
 
     for item in topics:
         for arm in args.arms:
-            rev_id = args.writer_model if arm == "S2" else (args.reviewer_model if arm == "S3" else None)
+            rev_id = args.writer_model if arm == "S2" else (args.reviewer_model if arm in ("S3-Prose", "S3-Surgical") else None)
             key = (str(item["id"]), arm, args.writer_model, str(rev_id))
             if key in completed:
                 continue
-            print(f"[Run] {item['id']} | {arm} | {item['topic']}")
+            print(f"[Run] {item['id']} ({item['strata']}) | {arm} | {item['topic']}")
             rec = run_single_arm(
                 topic_item=item,
                 arm=arm,
                 writer_model_id=args.writer_model,
                 reviewer_model_id=args.reviewer_model,
+                frozen_index=frozen_index,
             )
             with open(args.runs_jsonl, "a", encoding="utf-8") as out_f:
                 out_f.write(json.dumps(rec, ensure_ascii=False) + "\n")

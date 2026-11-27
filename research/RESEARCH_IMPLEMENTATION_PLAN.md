@@ -1,6 +1,6 @@
 # Research Implementation Plan — Paper 1 (Target: Beyond SINTA 1 / Scopus Q1)
 
-> **Status Dokumen:** `LOCKED v1.0` — Siap Konsultasi Dosen Pembimbing (27 November 2026)  
+> **Status Dokumen:** `FASE 1 & 2 SELESAI (GATE 1 & 2 LULUS)` — Siap Menuju Fase 3 (Pilot Audit $N=12$)  
 > **Branch Aktif:** `research` (**0% menyentuh branch `main` dan sistem otomasi magang Travelista.id**)  
 > **Aturan Perubahan (*Change Control*):** Setiap perubahan keputusan, ruang lingkup, model, dataset, atau jadwal **WAJIB** memperbarui dokumen ini terlebih dahulu dan mencatat alasan serta dampaknya di [`research/logs.md`](./logs.md).
 

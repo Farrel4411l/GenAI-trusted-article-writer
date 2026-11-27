@@ -58,6 +58,38 @@ Dokumen ini mencatat secara kronologis seluruh proses berpikir ilmiah, perubahan
 
 ---
 
+## [2026-11-27] Entry #03 — Eksekusi & Verifikasi Fase 1 (`NusantaraFact-250` + *Frozen Corpus*) dan Fase 2 (`ACV-RAG` + Baselines + Dual-Judge)
+
+### Progres & Artefak yang Berhasil Dibangun (Branch `research`)
+1. **Fase 1 — Kurasi Korpus Terbekukan (`NusantaraFact-250`):**
+   * `research/benchmark_250.json`: **250 kasus uji terstratifikasi** (100 *Head*, 80 *Long-Tail Nusantara*, 30 *Multi-Hop*, 20 *Adversarial Out-of-Context*, 20 *Counterfactual Context-Conflict*).
+   * `src/evaluation/build_frozen_corpus.py` & `research/frozen_corpus_250.jsonl`: Seluruh dokumen Wikipedia ID dibekukan sekali (memanfaatkan 182 artikel pre-cache *read-only* dari `pgvector` + API MediaWiki & HTML CDN fallback).
+   * `research/retrieval_gold_40.json`: 40 *gold retrieval queries* (10 per genre).
+   * **Gate 1 Audit (`gate1_corpus_audit.json`) LULUS (`gate1_passed: true`):** 230/230 topik *in-domain* & *counterfactual* memiliki $\ge 2$ sumber URL unik valid (`missing_sources_topics = []`).
+2. **Fase 2 — Implementasi Terisolasi di `src/evaluation/`:**
+   * `retrieval_baselines.py`: Indeks *in-memory* Dense (`paraphrase-multilingual-MiniLM-L12-v2`) + BM25 + Reciprocal Rank Fusion + opsi Cross-Encoder Reranker + evaluasi `Precision@k, Recall@k, MRR, NDCG@k`.
+   * `surgical_verifier.py`: Implementasi **ACV-RAG (`S3-Surgical`)** — *Grounded Inline-Citation Writer*, *VeriScore-style Claim Decomposer*, *Information-Asymmetric Cross-Model Checker* (buta terhadap prosa utuh), *Localized Surgical Patcher*, dan *Zero-Regression Diff Guard* (`VAP`, `SEE`, `Regression Rate`).
+   * `experiment_runner.py` & `ablation_study.py`: Mendukung 7 arm (`B0`, `B1`, `B2`, `B3` Best-of-3, `S2`, `S3-Prose`, `S3-Surgical`) di atas *Frozen Corpus* tanpa *silent failover*.
+   * `openai_batch_judge.py`: Pipeline **OpenAI Batch API (diskon 50%)** untuk `gpt-6-luna` / `gpt-4o-mini` lengkap dengan proteksi *budget cap* \$4,00 dan evaluasi *Counterfactual Adherence Rate (CAR)*.
+   * `nli_judge.py`: Judge 2 non-LLM lokal berbasis `MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7` (\$0).
+   * `hallucination_injection.py`: Diperluas ke **5 kelas halusinasi** termasuk `cultural_overgeneralization`.
+   * `statistical_analysis.py`: Ditambah koreksi *Holm-Bonferroni* untuk uji *Wilcoxon* ganda.
+
+### Hambatan & Perbaikan Selama Fase 1–2
+* **Hambatan 1 (Wikimedia Rate Limit Burst):** Pemanggilan 6 thread paralel memicu *throttling* Wikipedia dan sempat meng-cache hasil kosong (`urls=0`). **Solusi:** Menurunkan worker ke 2 dengan *HTTP Keep-Alive*, *429 exponential backoff*, dan menonaktifkan cache untuk hasil gagal $\rightarrow$ seluruh 230 topik tuntas dengan $\ge 2$ sumber.
+* **Hambatan 2 (Bug `NDCG@k > 1.0` pada Chunk Retrieval):** Pada pengujian awal `retrieval_baselines.py`, `NDCG@10` sempat melebihi `1.0` (`1.17`–`1.63`) karena beberapa chunk berasal dari 1 URL *gold* yang sama sementara pembagi `IDCG` memakai jumlah URL unik. **Solusi:** Memisahkan *chunk-level* `Precision@k` dari *deduplicated URL-level* `Recall@k, MRR, NDCG@k` sehingga seluruh metrik terikat ketat di `[0.0, 1.0]`.
+
+### Hasil Uji Awal ($0 API Cost) & Verifikasi Gate 2
+* **Hasil Benchmark Retrieval Awal (`retrieval_gold_40.json`, $k=10$, mode `--no-cross-encoder`):**
+  * `B1_Dense`: `Precision@10 = 0.5025`, `Recall@10 = 0.5667`, `MRR = 0.7750`, `NDCG@10 = 0.5960`.
+  * `B2_Hybrid_Rerank` (BM25 + Dense RRF): `Precision@10 = 0.7325`, `Recall@10 = 0.7750`, `MRR = 0.9250`, `NDCG@10 = 0.7926`.
+* **Gate 2 Verification:** `py_compile` (11 file) lulus (`exit=0`), seluruh unit test offline *ACV-RAG*, 5-class injection, counterfactual adherence, Holm-Bonferroni, dan Batch API JSONL builder lulus (`GATE_2_ALL_UNIT_TESTS_PASSED`), serta `git diff main` pada seluruh file produksi = **0 perubahan**.
+
+### Langkah Berikutnya (Menunggu Izin User)
+* Masuk ke **Fase 3 (Gate 3 Pilot Audit $N=12$)** dengan menjalankan 12 topik terstratifikasi + estimasi biaya OpenAI Batch API sebelum membuka eksekusi skala penuh 250 topik.
+
+---
+
 ## Template Catatan Berikutnya (Salin untuk Setiap Sesi / Bimbingan)
 
 ```markdown
