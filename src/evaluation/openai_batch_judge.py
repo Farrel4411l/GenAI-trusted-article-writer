@@ -102,49 +102,56 @@ def build_batch_requests_jsonl(
         split = rec.get("split", "in_domain")
 
         # Skip LLM call for empty context (S0) or explicit refusal (handled deterministically)
+        use_temp = judge_model.startswith("gpt-4")
         if ctx.strip() and ctx.strip() != "Tidak ada informasi terkait di database." and not is_refusal_response(draft_final):
+            body_ff: Dict[str, Any] = {
+                "model": judge_model,
+                "messages": [
+                    {"role": "system", "content": FAITHFULNESS_JUDGE_PROMPT},
+                    {"role": "user", "content": f"TOPIK:\n{topic}\n\nKONTEKS ASLI:\n{ctx}\n\nARTIKEL YANG DINILAI:\n{draft_final}"},
+                ],
+            }
+            if use_temp:
+                body_ff["temperature"] = 0.0
             reqs.append({
                 "custom_id": f"faith_final|{row_idx}",
                 "method": "POST",
                 "url": "/v1/chat/completions",
-                "body": {
-                    "model": judge_model,
-                    "temperature": 0.0,
-                    "messages": [
-                        {"role": "system", "content": FAITHFULNESS_JUDGE_PROMPT},
-                        {"role": "user", "content": f"TOPIK:\n{topic}\n\nKONTEKS ASLI:\n{ctx}\n\nARTIKEL YANG DINILAI:\n{draft_final}"},
-                    ],
-                },
+                "body": body_ff,
             })
 
         if include_v1 and draft_v1 and draft_v1 != draft_final and ctx.strip() and not is_refusal_response(draft_v1):
+            body_fv1: Dict[str, Any] = {
+                "model": judge_model,
+                "messages": [
+                    {"role": "system", "content": FAITHFULNESS_JUDGE_PROMPT},
+                    {"role": "user", "content": f"TOPIK:\n{topic}\n\nKONTEKS ASLI:\n{ctx}\n\nARTIKEL YANG DINILAI:\n{draft_v1}"},
+                ],
+            }
+            if use_temp:
+                body_fv1["temperature"] = 0.0
             reqs.append({
                 "custom_id": f"faith_v1|{row_idx}",
                 "method": "POST",
                 "url": "/v1/chat/completions",
-                "body": {
-                    "model": judge_model,
-                    "temperature": 0.0,
-                    "messages": [
-                        {"role": "system", "content": FAITHFULNESS_JUDGE_PROMPT},
-                        {"role": "user", "content": f"TOPIK:\n{topic}\n\nKONTEKS ASLI:\n{ctx}\n\nARTIKEL YANG DINILAI:\n{draft_v1}"},
-                    ],
-                },
+                "body": body_fv1,
             })
 
         if split != "out_of_context" and not is_refusal_response(draft_final):
+            body_rel: Dict[str, Any] = {
+                "model": judge_model,
+                "messages": [
+                    {"role": "system", "content": RELEVANCE_JUDGE_PROMPT},
+                    {"role": "user", "content": f"TOPIK: {topic}\nGENRE: {genre}\n\nARTIKEL:\n{draft_final}"},
+                ],
+            }
+            if use_temp:
+                body_rel["temperature"] = 0.0
             reqs.append({
                 "custom_id": f"rel_final|{row_idx}",
                 "method": "POST",
                 "url": "/v1/chat/completions",
-                "body": {
-                    "model": judge_model,
-                    "temperature": 0.0,
-                    "messages": [
-                        {"role": "system", "content": RELEVANCE_JUDGE_PROMPT},
-                        {"role": "user", "content": f"TOPIK: {topic}\nGENRE: {genre}\n\nARTIKEL:\n{draft_final}"},
-                    ],
-                },
+                "body": body_rel,
             })
 
     with open(out_batch_jsonl, "w", encoding="utf-8") as out_f:
@@ -306,16 +313,25 @@ def main() -> None:
     parser.add_argument("--submit", action="store_true", help="Submit batch job to OpenAI (guards $4.00 cap)")
     parser.add_argument("--collect", type=str, default="", help="Collect completed batch by ID into evaluated_metrics.csv")
     parser.add_argument("--runs", default=DEFAULT_RUNS_JSONL)
+    parser.add_argument("--requests-jsonl", default=DEFAULT_BATCH_IN)
+    parser.add_argument("--outputs-jsonl", default=DEFAULT_BATCH_OUT)
+    parser.add_argument("--output", default=DEFAULT_EVAL_CSV)
     parser.add_argument("--model", default="gpt-6-luna")
     parser.add_argument("--max-budget", type=float, default=4.0)
     args = parser.parse_args()
 
     if args.prepare:
-        build_batch_requests_jsonl(runs_jsonl=args.runs, judge_model=args.model)
+        build_batch_requests_jsonl(runs_jsonl=args.runs, out_batch_jsonl=args.requests_jsonl, judge_model=args.model)
     if args.submit:
-        submit_batch(max_budget_usd=args.max_budget, model=args.model)
+        submit_batch(requests_jsonl=args.requests_jsonl, max_budget_usd=args.max_budget, model=args.model)
     if args.collect:
-        collect_batch_results(batch_id=args.collect, runs_jsonl=args.runs, judge_model=args.model)
+        collect_batch_results(
+            batch_id=args.collect,
+            runs_jsonl=args.runs,
+            batch_out_jsonl=args.outputs_jsonl,
+            output_csv=args.output,
+            judge_model=args.model,
+        )
 
 
 if __name__ == "__main__":

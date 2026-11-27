@@ -90,6 +90,36 @@ Dokumen ini mencatat secara kronologis seluruh proses berpikir ilmiah, perubahan
 
 ---
 
+## [2026-11-27] Entry #04 — Gate 3 Pilot Audit ($N=12 \times 4 = 48$ Runs) + Dual-Judge (`OpenAI Batch` & `mDeBERTa NLI`)
+
+### Kondisi & Progres Saat Ini
+1. **Eksekusi Pilot Seragam (`48/48` run selesai, `0` error) ke `research/results/pilot_runs.jsonl`:**
+   * Pasangan model eksperimen terkunci (`strict_model=True`, 0 failover): **Writer/Decomposer/Grader** = `gemini/gemini-3.5-flash-lite` (`5,5s`/call, terpisah dari kuota `gemini-3.5-flash` produksi magang), **Cross-Model Reviewer/Asymmetric Checker** = `groq/openai/gpt-oss-120b`.
+2. **Evaluasi Dual-Judge:**
+   * **Judge 1 (OpenAI Batch API, `gpt-6-luna`):** Batch `batch_6b098d165d34819087e54a001a6b30c2` tuntas **75/75 request sukses** (`0,00%` *JSON parse error*). Biaya aktual = **`$0,0447`** (`169.231` in + `144.892` out token); proyeksi penuh 250 topik $\times$ 4 arm = **~$0,93** (atau **~$1,63** untuk 7 arm) — sangat aman di bawah batas `$4,00`.
+   * **Judge 2 (Local NLI, `mDeBERTa-v3-base-xnli`):** Mengoptimasi `nli_judge.py` dengan *batched CPU inference* & *focused 2-sentence evidence window* (`max_length=224`, 12 kalimat merata per artikel), memproses 48/48 artikel (\$0).
+3. **Hasil Awal Pilot (`N=12` topik per arm):**
+   * `B1` (Dense RAG): Faithfulness `0,8626`, NLI Entail `0,5486`, Relevance `0,8075`, CAR `100%`, OOC `100%`.
+   * `B2` (Hybrid+Rerank): Faithfulness `0,8218`, NLI Entail `0,4375`, Relevance **`0,8708`**, CAR `100%`, OOC `100%`.
+   * `S3-Prose` (Cross-Model Full Prose): Faithfulness `0,8228`, NLI Entail `0,4861`, Relevance `0,7825`, **CAR turun ke `50%` (1/2)**, OOC `100%`.
+   * **`S3-Surgical` (ACV-RAG):** Faithfulness **`0,9448` (`+12,2 poin` vs `S3-Prose`/`B2`)**, NLI Entail **`0,7569` (`+27,1 poin` vs `S3-Prose`)**, `vap_final = 1,0000`, `cit_prec = 1,0000`, CAR **`100%`**, OOC **`100%`**, Relevance `0,7192`.
+   * **Korelasi Cross-Judge ($N=40$ non-OOC):** Pearson $r = 0,7590$ ($p = 1,38 \times 10^{-8}$), Spearman $\rho = 0,7311$ ($p = 8,44 \times 10^{-8}$).
+   * **Exploratory Paired Wilcoxon (`S3-Surgical` > Baseline, $N=12$):** vs `B1` $p = 0,0195$; vs `B2` $p = 0,00098$; vs `S3-Prose` $p = 0,00586$.
+
+### Hambatan / Anomali yang Ditemukan & Solusi
+1. **Kuota & Stabilitas Provider Free-Tier:** `gemini-3.5-flash` terkena kuota harian 429; `gemini-3-flash-preview` habis ~20 RPD; `gemini-3.1-flash-lite` lambat (60–190s); `cohere/command-a-plus-05-2026` mengalami putus soket `WinError 10054`. **Solusi:** Mengunci pasangan cepat & stabil **`gemini/gemini-3.5-flash-lite` + `groq/openai/gpt-oss-120b`** (dan `groq/qwen/qwen3.8-27b` sebagai cadangan).
+2. **Parameter Model Baru OpenAI (`gpt-6-luna`):** Menolak `max_tokens` dan `temperature=0.0`. **Solusi:** Menyesuaikan `openai_batch_judge.py` dan `_eval_utils.py` agar hanya mengirim `temperature=0.0` pada model `gpt-4*`.
+3. **3 Perbaikan Teknis Teridentifikasi Sebelum Fase 4 (lihat `research/results/pilot_audit.md`):**
+   * *Trade-off Relevance (`0,7192`):* `ACV_WRITER_SYSTEM_PROMPT` terlalu ensiklopedis sehingga `gpt-6-luna` memberi skor relevansi wisata lebih rendah dibanding `B1/B2` (yang justru berhalusinasi tips wisata dari memori parametrik). Perlu penyesuaian prompt agar menyorot sudut pandang wisata/kuliner/budaya **yang ada di konteks**.
+   * *Granularitas Decomposer (`10–14` vs `23–39` klaim Judge):* Naikkan target klaim Decomposer ke `16–22` klaim agar klaim halus yang belum didukung ikut terjaring di Iterasi 1.
+   * *False Regression Jitter (`H_B01` `reg_rate=0,30` padahal 5/5 paragraf identik):* Akibat variasi parafrase LLM Decomposer di Iterasi 2 + pembatas `"***"` dianggap paragraf. Perlu filter pembatas pendek di `_split_body_and_refs` dan *paragraph-anchored regression check*.
+
+### Keputusan & Langkah Berikutnya
+* **Gate 3 Pilot Audit dinyatakan LULUS** (error parsing `0,00%`, 0 failover siluman, biaya `$0,0447`, sinyal statistik kuat di kedua Judge).
+* **Menunggu persetujuan user** untuk menerapkan 3 perbaikan minor di `surgical_verifier.py` lalu langsung meluncurkan **Fase 4 (Eksekusi Penuh 250 Topik Tier 1 + Tier 2)** beserta *OpenAI Batch Judge*.
+
+---
+
 ## Template Catatan Berikutnya (Salin untuk Setiap Sesi / Bimbingan)
 
 ```markdown

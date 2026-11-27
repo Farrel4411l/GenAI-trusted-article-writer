@@ -49,24 +49,39 @@ class LocalNLIJudge:
             elif "contradict" in low:
                 self._contra_idx = int(idx)
 
-    def score_pair(self, premise: str, hypothesis: str) -> Dict[str, float]:
-        """Scores one (premise, hypothesis) pair returning entailment & contradiction probabilities."""
+    def score_pairs_batch(
+        self, pairs: List[tuple[str, str]], batch_size: int = 12, max_length: int = 224
+    ) -> List[Dict[str, float]]:
+        """Batched NLI scoring for throughput on CPU across focused evidence windows."""
         import torch
 
         self._load()
-        inputs = self._tokenizer(
-            premise[:1800],
-            hypothesis[:400],
-            truncation=True,
-            return_tensors="pt",
-        )
-        with torch.no_grad():
-            logits = self._model(**inputs).logits[0]
-            probs = torch.softmax(logits, dim=-1).tolist()
-        return {
-            "entailment_prob": round(float(probs[self._entail_idx]), 4),
-            "contradiction_prob": round(float(probs[self._contra_idx]), 4),
-        }
+        results: List[Dict[str, float]] = []
+        for start in range(0, len(pairs), batch_size):
+            batch = pairs[start : start + batch_size]
+            premises = [p[:750] for p, _ in batch]
+            hypotheses = [h[:280] for _, h in batch]
+            inputs = self._tokenizer(
+                premises,
+                hypotheses,
+                truncation=True,
+                padding=True,
+                max_length=max_length,
+                return_tensors="pt",
+            )
+            with torch.no_grad():
+                logits = self._model(**inputs).logits
+                probs = torch.softmax(logits, dim=-1).tolist()
+            for row in probs:
+                results.append({
+                    "entailment_prob": round(float(row[self._entail_idx]), 4),
+                    "contradiction_prob": round(float(row[self._contra_idx]), 4),
+                })
+        return results
+
+    def score_pair(self, premise: str, hypothesis: str) -> Dict[str, float]:
+        """Scores one (premise, hypothesis) pair returning entailment & contradiction probabilities."""
+        return self.score_pairs_batch([(premise, hypothesis)], batch_size=1, max_length=512)[0]
 
     def score_article_against_context(
         self,
@@ -75,7 +90,8 @@ class LocalNLIJudge:
         entail_threshold: float = 0.50,
     ) -> Dict[str, Any]:
         """
-        Splits article body into sentences and checks max entailment across context chunks.
+        Splits article body into sentences and checks entailment against the closest
+        focused evidence window from retrieved context chunks.
         Provides a deterministic, zero-cost non-LLM Faithfulness proxy (`nli_entail_ratio`).
         """
         if not (answer or "").strip():
@@ -89,29 +105,39 @@ class LocalNLIJudge:
             for s in re.split(r"(?<=[.!?])\s+", body)
             if len(s.strip()) >= 35
         ]
-        # Split context by [SUMBER ...] blocks
-        chunks = [c.strip() for c in re.split(r"\[SUMBER \d+[^\]]*\]", context or "") if len(c.strip()) >= 60]
-        if not chunks or not sentences:
+        # Build focused 2-sentence evidence windows across [SUMBER ...] blocks
+        raw_chunks = [c.strip() for c in re.split(r"\[SUMBER \d+[^\]]*\]", context or "") if len(c.strip()) >= 60]
+        if not raw_chunks or not sentences:
             return {"nli_entail_ratio": 0.0, "nli_mean_entail_prob": 0.0, "sentence_count": len(sentences)}
 
-        best_probs: List[float] = []
-        entailed = 0
-        for sent in sentences[:25]:
+        windows: List[str] = []
+        for ch in raw_chunks:
+            ch_sents = [x.strip() for x in re.split(r"(?<=[.!?])\s+", ch) if len(x.strip()) >= 20]
+            if len(ch_sents) <= 2:
+                windows.append(ch[:700])
+            else:
+                for i in range(len(ch_sents)):
+                    win = " ".join(ch_sents[i : i + 2])[:700]
+                    windows.append(win)
+
+        # Evenly sample up to 12 sentences spanning intro, body, and conclusion
+        max_sents = 12
+        if len(sentences) <= max_sents:
+            target_sents = sentences
+        else:
+            step = len(sentences) / max_sents
+            target_sents = [sentences[int(i * step)] for i in range(max_sents)]
+
+        win_words_list = [set(re.findall(r"[a-z0-9]{3,}", w.lower())) for w in windows]
+        pairs: List[tuple[str, str]] = []
+        for sent in target_sents:
             sent_words = set(re.findall(r"[a-z0-9]{3,}", sent.lower()))
-            # Pre-select top 3 lexically closest chunks for CPU speed
-            ranked_chunks = sorted(
-                chunks,
-                key=lambda ch: len(sent_words & set(re.findall(r"[a-z0-9]{3,}", ch.lower()))),
-                reverse=True,
-            )[:3]
-            max_ent = 0.0
-            for ch in ranked_chunks:
-                res = self.score_pair(ch, sent)
-                if res["entailment_prob"] > max_ent:
-                    max_ent = res["entailment_prob"]
-            best_probs.append(max_ent)
-            if max_ent >= entail_threshold:
-                entailed += 1
+            best_wi = max(range(len(windows)), key=lambda wi: len(sent_words & win_words_list[wi]))
+            pairs.append((windows[best_wi], sent))
+
+        pair_scores = self.score_pairs_batch(pairs, batch_size=12, max_length=224) if pairs else []
+        best_probs = [ps["entailment_prob"] for ps in pair_scores]
+        entailed = sum(1 for p in best_probs if p >= entail_threshold)
 
         mean_prob = sum(best_probs) / len(best_probs) if best_probs else 0.0
         ratio = entailed / len(best_probs) if best_probs else 0.0
@@ -144,8 +170,8 @@ def evaluate_jsonl_with_nli(
             "nli_mean_entail_prob": res["nli_mean_entail_prob"],
             "nli_sentence_count": res["sentence_count"],
         })
-        if idx % 20 == 0 or idx == len(lines):
-            print(f"[Local NLI Judge] Processed {idx}/{len(lines)}")
+        if idx % 8 == 0 or idx == len(lines):
+            print(f"[Local NLI Judge] Processed {idx}/{len(lines)}", flush=True)
 
     df = pd.DataFrame(rows)
     os.makedirs(os.path.dirname(out_csv), exist_ok=True)

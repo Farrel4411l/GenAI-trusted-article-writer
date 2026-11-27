@@ -1,7 +1,8 @@
 """Shared helpers for the isolated research evaluation suite."""
 import os
 import re
-from typing import Any, Dict, Optional, Tuple
+import time
+from typing import Any, Dict, List, Optional, Tuple
 from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
 from src.agents.llm_factory import _build_raw_llm
@@ -45,6 +46,8 @@ def build_strict_llm(
     model_identifier: str,
     temperature: Optional[float] = None,
     max_tokens: Optional[int] = None,
+    thinking_budget: Optional[int] = None,
+    timeout: int = 90,
 ):
     """
     Instantiates an exact raw ChatModel WITHOUT cross-provider failover,
@@ -56,17 +59,42 @@ def build_strict_llm(
     else:
         provider, model_name = "gemini", model_identifier
 
-    if provider.lower() == "openai":
+    prov = provider.lower()
+    if prov == "openai":
         kwargs: Dict[str, Any] = {
             "model": model_name,
-            "temperature": 0.0 if temperature is None else temperature,
             "api_key": os.getenv("OPENAI_API_KEY"),
+            "timeout": timeout,
         }
+        if model_name.startswith("gpt-4"):
+            kwargs["temperature"] = 0.0 if temperature is None else temperature
         if max_tokens is not None:
-            kwargs["max_tokens"] = max_tokens
+            kwargs["max_completion_tokens"] = max_tokens
         return ChatOpenAI(**kwargs)
 
-    return _build_raw_llm(model_identifier, temperature=temperature, max_tokens=max_tokens)
+    if prov == "gemini":
+        from langchain_google_genai import ChatGoogleGenerativeAI
+        kwargs_gm: Dict[str, Any] = {
+            "model": model_name,
+            "temperature": 0.7 if temperature is None else temperature,
+            "api_key": os.getenv("GEMINI_API_KEY"),
+            "timeout": timeout,
+            "request_timeout": timeout,
+        }
+        if max_tokens is not None:
+            kwargs_gm["max_output_tokens"] = max_tokens
+        if thinking_budget is not None and "3.5-flash-lite" not in model_name:
+            kwargs_gm["thinking_budget"] = thinking_budget
+        return ChatGoogleGenerativeAI(**kwargs_gm)
+
+    llm = _build_raw_llm(model_identifier, temperature=temperature, max_tokens=max_tokens)
+    for attr in ("timeout", "request_timeout"):
+        if hasattr(llm, attr):
+            try:
+                setattr(llm, attr, timeout)
+            except Exception:
+                pass
+    return llm
 
 
 def install_isolated_pgvector_nullpool() -> None:
@@ -121,3 +149,37 @@ def is_refusal_response(text: str) -> bool:
         "mohon maaf, saya tidak",
     )
     return any(m in low for m in markers)
+
+
+def invoke_with_backoff(llm: Any, messages: List[Any], max_retries: int = 5, call_timeout_s: int = 100) -> Any:
+    """Retries transient 429/503/timeout rate limits WITHOUT switching models."""
+    import concurrent.futures
+
+    last_err: Optional[Exception] = None
+    for attempt in range(max_retries):
+        try:
+            executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+            fut = executor.submit(llm.invoke, messages)
+            try:
+                res = fut.result(timeout=call_timeout_s)
+                executor.shutdown(wait=False)
+                return res
+            except concurrent.futures.TimeoutError:
+                executor.shutdown(wait=False)
+                raise TimeoutError(f"LLM call exceeded {call_timeout_s}s watchdog timeout")
+        except Exception as exc:
+            last_err = exc
+            low = str(exc).lower()
+            is_rate = any(k in low for k in (
+                "429", "502", "503", "504", "rate limit", "rate_limit",
+                "resource_exhausted", "otpm", "timeout", "timed out",
+                "connecterror", "connection", "10054", "reset by peer",
+            ))
+            if is_rate and attempt < max_retries - 1:
+                wait_s = min(60, 15 * (attempt + 1))
+                print(f"   [Retry {attempt + 1}/{max_retries}] {type(exc).__name__}: {str(exc)[:100]} -> menunggu {wait_s}s...", flush=True)
+                time.sleep(wait_s)
+                continue
+            raise
+    if last_err:
+        raise last_err

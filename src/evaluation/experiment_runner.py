@@ -32,6 +32,7 @@ from src.evaluation._eval_utils import (
     build_strict_llm,
     extract_text_content,
     extract_total_tokens,
+    invoke_with_backoff,
     strip_think_tags,
 )
 from src.evaluation.retrieval_baselines import FrozenCorpusIndex, _format_chunks_with_refs
@@ -54,26 +55,6 @@ Sertakan bagian **Sumber Referensi:** di akhir artikel jika Anda merujuk sumber 
 BEST_OF_N_SELECTOR_PROMPT = """Anda adalah Selector Redaksi yang memilih 1 draf paling setia pada KONTEKS ASLI di antara N kandidat draf.
 Pilih kandidat yang TIDAK mengandung klaim di luar konteks, panjangnya 5-8 paragraf, dan memiliki daftar sumber unik.
 Balas HANYA dengan angka 1, 2, atau 3."""
-
-
-def _invoke_with_backoff(llm: Any, messages: List[Any], max_retries: int = 3) -> Any:
-    """Retries transient 429/503 rate limits WITHOUT switching to a different model."""
-    last_err: Optional[Exception] = None
-    for attempt in range(max_retries):
-        try:
-            return llm.invoke(messages)
-        except Exception as exc:
-            last_err = exc
-            low = str(exc).lower()
-            is_rate = any(k in low for k in ("429", "503", "rate limit", "rate_limit", "resource_exhausted", "otpm", "timeout"))
-            if is_rate and attempt < max_retries - 1:
-                wait_s = 20 * (attempt + 1)
-                print(f"   [Rate Limit Retry] Menunggu {wait_s}s (percobaan {attempt + 1}/{max_retries})...")
-                time.sleep(wait_s)
-                continue
-            raise
-    if last_err:
-        raise last_err
 
 
 def run_single_arm(
@@ -103,11 +84,11 @@ def run_single_arm(
         retrieved_urls = list(dict.fromkeys(c["url"] for c in chunks))
         retrieved_context = _format_chunks_with_refs(chunks)
     elif arm in ("B2", "B3"):
-        chunks = frozen_index.retrieve_b2_hybrid_rerank(topic_item, final_k=10)
+        chunks = frozen_index.retrieve_b2_hybrid_rerank(topic_item, candidate_k=15, final_k=10)
         retrieved_urls = list(dict.fromkeys(c["url"] for c in chunks))
         retrieved_context = _format_chunks_with_refs(chunks)
     elif arm in ("S2", "S3-Prose", "S3-Surgical"):
-        chunks, grader_tokens = frozen_index.retrieve_corrective(topic_item, writer_model_id, k=15)
+        chunks, grader_tokens = frozen_index.retrieve_corrective(topic_item, writer_model_id, k=10)
         retrieved_urls = list(dict.fromkeys(c["url"] for c in chunks))
         retrieved_context = _format_chunks_with_refs(chunks)
     else:
@@ -115,7 +96,7 @@ def run_single_arm(
 
     retrieval_latency_s = round(time.perf_counter() - ret_t0, 3)
 
-    writer_llm = build_strict_llm(writer_model_id, temperature=0.7)
+    writer_llm = build_strict_llm(writer_model_id, temperature=0.7, thinking_budget=0, timeout=120)
     eff_reviewer_id = writer_model_id if arm == "S2" else reviewer_model_id
 
     writer_tokens = 0
@@ -128,7 +109,7 @@ def run_single_arm(
     acv_extras: Dict[str, Any] = {}
 
     if arm == "B0":
-        resp = _invoke_with_backoff(
+        resp = invoke_with_backoff(
             writer_llm,
             [SystemMessage(content=ZERO_SHOT_SYSTEM_PROMPT), HumanMessage(content=f"TOPIK:\n{topic}")],
         )
@@ -138,7 +119,7 @@ def run_single_arm(
         is_passed = True
 
     elif arm in ("B1", "B2"):
-        resp = _invoke_with_backoff(
+        resp = invoke_with_backoff(
             writer_llm,
             [
                 SystemMessage(content=WRITER_SYSTEM_PROMPT),
@@ -154,7 +135,7 @@ def run_single_arm(
         # Compute-matched Best-of-3 single-agent voting (same model selects best of 3 drafts)
         candidates = []
         for idx in range(3):
-            resp = _invoke_with_backoff(
+            resp = invoke_with_backoff(
                 writer_llm,
                 [
                     SystemMessage(content=WRITER_SYSTEM_PROMPT),
@@ -165,12 +146,12 @@ def run_single_arm(
             cand_txt = deduplicate_references(strip_think_tags(extract_text_content(resp.content)))
             candidates.append(cand_txt)
         draft_v1 = candidates[0]
-        sel_llm = build_strict_llm(writer_model_id, temperature=0.0, max_tokens=20)
+        sel_llm = build_strict_llm(writer_model_id, temperature=0.0, thinking_budget=0, max_tokens=None)
         sel_msg = (
             f"KONTEKS ASLI:\n{retrieved_context[:4000]}\n\n"
             + "\n\n".join(f"--- KANDIDAT {i+1} ---\n{c}" for i, c in enumerate(candidates))
         )
-        sel_resp = _invoke_with_backoff(
+        sel_resp = invoke_with_backoff(
             sel_llm,
             [SystemMessage(content=BEST_OF_N_SELECTOR_PROMPT), HumanMessage(content=sel_msg)],
         )
@@ -193,7 +174,7 @@ def run_single_arm(
             w_user = f"TOPIK:\n{topic}\n\nKONTEKS ASLI:\n{retrieved_context}"
             if revision_notes:
                 w_user += f"\n\nCATATAN REVISI SEBELUMNYA:\n{revision_notes}\n\nTolong perbaiki draf agar mematuhi catatan revisi di atas!"
-            w_resp = _invoke_with_backoff(
+            w_resp = invoke_with_backoff(
                 writer_llm,
                 [SystemMessage(content=WRITER_SYSTEM_PROMPT), HumanMessage(content=w_user)],
             )
@@ -205,7 +186,7 @@ def run_single_arm(
             draft_final = current_draft
 
             r_user = f"TOPIK:\n{topic}\n\nKONTEKS ASLI (Kebenaran):\n{retrieved_context}\n\nDRAF ARTIKEL:\n{current_draft}"
-            r_resp = _invoke_with_backoff(
+            r_resp = invoke_with_backoff(
                 reviewer_llm,
                 [SystemMessage(content=REVIEWER_SYSTEM_PROMPT), HumanMessage(content=r_user)],
             )
@@ -227,12 +208,14 @@ def run_single_arm(
             revision_notes = feedback
 
     elif arm == "S3-Surgical":
-        checker_llm = build_strict_llm(eff_reviewer_id, temperature=0.0)
+        checker_llm = build_strict_llm(eff_reviewer_id, temperature=0.0, timeout=120)
+        decomp_llm = build_strict_llm(writer_model_id, temperature=0.0, thinking_budget=0, timeout=120)
         acv_res = run_acv_rag_pipeline(
             topic=topic,
             context=retrieved_context,
             writer_llm=writer_llm,
             checker_llm=checker_llm,
+            decomposer_llm=decomp_llm,
             max_retries=max_retries,
         )
         draft_v1 = acv_res["draft_v1"]

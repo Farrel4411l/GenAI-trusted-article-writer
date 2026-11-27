@@ -24,7 +24,7 @@ from rank_bm25 import BM25Okapi
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from src.agents.prompts import GRADER_SYSTEM_PROMPT
-from src.evaluation._eval_utils import build_strict_llm, extract_text_content, extract_total_tokens
+from src.evaluation._eval_utils import build_strict_llm, extract_text_content, extract_total_tokens, invoke_with_backoff
 
 DEFAULT_FROZEN_CORPUS = os.path.join("research", "frozen_corpus_250.jsonl")
 DEFAULT_GOLD_PATH = os.path.join("research", "retrieval_gold_40.json")
@@ -243,8 +243,8 @@ class FrozenCorpusIndex:
             snippet = chs[0]["text"].strip().replace("\n", " ")[:450]
             summary_lines.append(f"[{i}] Judul: {title}\nCuplikan: {snippet}")
 
-        grader = build_strict_llm(grader_model_id, temperature=0.0, max_tokens=100)
-        resp = grader.invoke([
+        grader = build_strict_llm(grader_model_id, temperature=0.0, max_tokens=None, thinking_budget=0)
+        resp = invoke_with_backoff(grader, [
             SystemMessage(content=GRADER_SYSTEM_PROMPT),
             HumanMessage(content=f"TOPIK: {topic}\n\nDAFTAR KANDIDAT DOKUMEN:\n" + "\n\n".join(summary_lines)),
         ])

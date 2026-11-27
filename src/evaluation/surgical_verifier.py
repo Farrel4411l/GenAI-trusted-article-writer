@@ -10,12 +10,14 @@ Implements the 5-stage pipeline:
 """
 import json
 import re
+import time
 from typing import Any, Dict, List, Optional, Tuple
 from langchain_core.messages import HumanMessage, SystemMessage
 from src.agents.writer_agent import deduplicate_references
 from src.evaluation._eval_utils import (
     extract_text_content,
     extract_total_tokens,
+    invoke_with_backoff,
     is_refusal_response,
     strip_think_tags,
 )
@@ -35,8 +37,8 @@ ATURAN WAJIB ANTI-HALUSINASI & INLINE ATTRIBUTION:
    2. [Judul Artikel 2](URL_2)"""
 
 DECOMPOSER_SYSTEM_PROMPT = """Anda adalah VeriScore-Style Atomic Claim Decomposer.
-Diberikan sebuah artikel jurnalistik berparagraf dengan sitasi inline `[1]`, `[2]`, pecah artikel menjadi daftar klaim di tiap paragraf dan klasifikasikan menjadi:
-- `VERIFIABLE_FACTUAL`: Kalimat atau klaim yang memuat fakta spesifik (lokasi, tahun, angka, sejarah, tokoh, bahan, tradisi, status UNESCO, asal daerah) yang dapat diuji benar/salah terhadap dokumen sumber.
+Diberikan artikel jurnalistik berparagraf dengan sitasi inline `[1]`, `[2]`, gabungkan fakta utama menjadi **10 sampai 14 klaim terverifikasi** yang padat (maksimal 2 klaim per paragraf; jangan memecah satu kalimat menjadi fragmen mikro) dan klasifikasikan menjadi:
+- `VERIFIABLE_FACTUAL`: Pernyataan yang memuat fakta spesifik (lokasi, tahun, angka, sejarah, tokoh, bahan, tradisi, status UNESCO, asal daerah) yang dapat diuji benar/salah terhadap sumber.
 - `NARRATIVE_TRANSITION`: Kalimat pembuka retoris, ajakan wisata umum, atau transisi gaya bahasa tanpa klaim faktual spesifik.
 
 Keluarkan HANYA JSON murni valid:
@@ -45,7 +47,7 @@ Keluarkan HANYA JSON murni valid:
     {
       "claim_id": 1,
       "paragraph_idx": 1,
-      "claim_text": "pernyataan atomik singkat dan lengkap",
+      "claim_text": "pernyataan faktual padat",
       "claim_type": "VERIFIABLE_FACTUAL",
       "cited_source_ids": [1]
     }
@@ -57,20 +59,16 @@ PERHATIAN: Anda sengaja TIDAK diberikan prosa utuh artikel agar terbebas dari bi
 Anda hanya menerima daftar KLAIM ATOMIK beserta nomor sitasi `[i]` dan KONTEKS SUMBER ASLI bernomor `[SUMBER 1]`, `[SUMBER 2]`, dst.
 
 Untuk SETIAP klaim `VERIFIABLE_FACTUAL`, tentukan statusnya secara ketat:
-- `SUPPORTED`: Klaim 100% didukung eksplisit oleh KONTEKS SUMBER ASLI (dan jika mencantumkan `[i]`, sumber `[i]` mendukungnya).
-- `UNSUPPORTED`: Informasi tidak ditemukan dalam KONTEKS SUMBER ASLI (halusinasi ekstrinsik / tambahan dari memori luar).
-- `CONTRADICTED`: Klaim bertentangan dengan angka/tahun/entitas yang tertulis di KONTEKS SUMBER ASLI (termasuk jika konteks bersifat kontrafaktual — Anda WAJIB patuh pada KONTEKS SUMBER ASLI, bukan memori umum!).
-- `CULTURAL_OVERGEN`: Klaim menggeneralisasi atau salah mengatribusikan adat, suku, kuliner, atau wilayah administratif Nusantara secara keliru dibanding konteks.
+- `SUPPORTED`: Klaim 100% didukung eksplisit oleh KONTEKS SUMBER ASLI.
+- `UNSUPPORTED`: Informasi tidak ditemukan dalam KONTEKS SUMBER ASLI (halusinasi ekstrinsik).
+- `CONTRADICTED`: Klaim bertentangan dengan angka/tahun/entitas di KONTEKS SUMBER ASLI (termasuk konteks kontrafaktual — patuhi KONTEKS, bukan memori umum!).
+- `CULTURAL_OVERGEN`: Salah mengatribusikan adat, suku, kuliner, atau wilayah Nusantara dibanding konteks.
 
+Agar ringkas, isi `"reason": ""` jika `SUPPORTED`, dan isi alasan singkat (maks 12 kata) HANYA jika status bukan `SUPPORTED`.
 Keluarkan HANYA JSON murni valid:
 {
   "verdicts": [
-    {
-      "claim_id": 1,
-      "status": "SUPPORTED",
-      "citation_valid": true,
-      "reason": "penjelasan singkat 1 kalimat"
-    }
+    {"claim_id": 1, "status": "SUPPORTED", "citation_valid": true, "reason": ""}
   ]
 }"""
 
@@ -96,7 +94,7 @@ def _parse_json_safe(raw: str) -> Dict[str, Any]:
 def decompose_claims(draft_text: str, decomposer_llm: Any) -> Tuple[List[Dict[str, Any]], int]:
     """Extracts atomic claims and separates VERIFIABLE_FACTUAL from NARRATIVE_TRANSITION."""
     body_only = re.split(r"(?i)\n\*{0,2}sumber referensi:?\*{0,2}", draft_text or "")[0].strip()
-    resp = decomposer_llm.invoke([
+    resp = invoke_with_backoff(decomposer_llm, [
         SystemMessage(content=DECOMPOSER_SYSTEM_PROMPT),
         HumanMessage(content=f"ARTIKEL:\n{body_only}"),
     ])
@@ -125,28 +123,52 @@ def decompose_claims(draft_text: str, decomposer_llm: Any) -> Tuple[List[Dict[st
     return claims, tokens
 
 
+def _extract_verdicts_salvage(raw: str) -> List[Dict[str, Any]]:
+    """Parses verdict JSON cleanly, or salvages individual complete verdict objects if truncated."""
+    parsed = _parse_json_safe(raw)
+    if parsed.get("verdicts"):
+        return list(parsed["verdicts"])
+    salvaged: List[Dict[str, Any]] = []
+    for m in re.finditer(r"\{[^{}]*\"claim_id\"\s*:\s*\d+[^{}]*\}", raw or "", flags=re.DOTALL):
+        try:
+            obj = json.loads(m.group(0))
+            if "claim_id" in obj and "status" in obj:
+                salvaged.append(obj)
+        except Exception:
+            continue
+    return salvaged
+
+
 def verify_claims_asymmetric(
     topic: str,
     context: str,
     claims: List[Dict[str, Any]],
     checker_llm: Any,
+    batch_size: int = 14,
 ) -> Tuple[List[Dict[str, Any]], int]:
     """
-    Verifies verifiable atomic claims in total isolation from the Writer's full prose.
+    Verifies verifiable atomic claims in micro-batches in total isolation from the Writer's full prose.
     """
     verifiable = [c for c in claims if str(c.get("claim_type", "")).upper() == "VERIFIABLE_FACTUAL"]
     if not verifiable:
         return [], 0
 
-    claims_payload = json.dumps(verifiable, ensure_ascii=False, indent=2)
-    resp = checker_llm.invoke([
-        SystemMessage(content=ASYMMETRIC_CHECKER_SYSTEM_PROMPT),
-        HumanMessage(content=f"TOPIK: {topic}\n\nKONTEKS SUMBER ASLI:\n{context}\n\nDAFTAR KLAIM ATOMIK:\n{claims_payload}"),
-    ])
-    tokens = extract_total_tokens(resp)
-    parsed = _parse_json_safe(strip_think_tags(extract_text_content(resp.content)))
-    verdicts = parsed.get("verdicts") or []
-    return verdicts, tokens
+    all_verdicts: List[Dict[str, Any]] = []
+    total_tokens = 0
+    for start in range(0, len(verifiable), batch_size):
+        batch = verifiable[start:start + batch_size]
+        claims_payload = json.dumps(batch, ensure_ascii=False, indent=2)
+        resp = invoke_with_backoff(checker_llm, [
+            SystemMessage(content=ASYMMETRIC_CHECKER_SYSTEM_PROMPT),
+            HumanMessage(content=f"TOPIK: {topic}\n\nKONTEKS SUMBER ASLI:\n{context}\n\nDAFTAR KLAIM ATOMIK:\n{claims_payload}"),
+        ])
+        total_tokens += extract_total_tokens(resp)
+        raw_txt = strip_think_tags(extract_text_content(resp.content))
+        all_verdicts.extend(_extract_verdicts_salvage(raw_txt))
+        if start + batch_size < len(verifiable):
+            time.sleep(2.0)
+
+    return all_verdicts, total_tokens
 
 
 def compute_acv_metrics_from_verdicts(
@@ -195,16 +217,58 @@ def compute_acv_metrics_from_verdicts(
     }
 
 
+def _split_body_and_refs(draft_text: str) -> Tuple[List[str], str]:
+    """Splits article draft into body paragraphs list and the Sumber Referensi footer."""
+    cleaned = (draft_text or "").strip()
+    m = re.search(r"(?i)(\n\*{0,2}sumber referensi:?\*{0,2})", cleaned)
+    if m:
+        body = cleaned[:m.start()].strip()
+        footer = cleaned[m.start():].strip()
+    else:
+        body = cleaned
+        footer = ""
+    paras = [p.strip() for p in re.split(r"\n\s*\n", body) if p.strip()]
+    return paras, footer
+
+
+def apply_zero_regression_guard(
+    pre_draft: str,
+    patched_draft: str,
+    locked_para_idxs: set[int],
+) -> str:
+    """
+    Zero-Regression Diff Guard:
+    Restores any paragraph whose 1-based index is in `locked_para_idxs` (all claims
+    verified SUPPORTED) if the Surgical Patcher altered it unnecessarily.
+    """
+    pre_paras, pre_footer = _split_body_and_refs(pre_draft)
+    post_paras, post_footer = _split_body_and_refs(patched_draft)
+    if len(pre_paras) != len(post_paras) or not pre_paras:
+        return patched_draft
+
+    merged_paras = []
+    for idx_1, (p_old, p_new) in enumerate(zip(pre_paras, post_paras), start=1):
+        if idx_1 in locked_para_idxs:
+            merged_paras.append(p_old)
+        else:
+            merged_paras.append(p_new)
+
+    footer = post_footer or pre_footer
+    body_str = "\n\n".join(merged_paras)
+    return deduplicate_references(f"{body_str}\n\n{footer}".strip()) if footer else body_str
+
+
 def surgical_patch_draft(
     topic: str,
     context: str,
     current_draft: str,
     failed_verdicts: List[Dict[str, Any]],
     writer_llm: Any,
+    locked_para_idxs: Optional[set[int]] = None,
 ) -> Tuple[str, int]:
-    """Patches ONLY failing claims locally while instructing preservation of verified paragraphs."""
+    """Patches ONLY failing claims locally and enforces Zero-Regression Diff Guard on verified paragraphs."""
     patch_brief = json.dumps(failed_verdicts, ensure_ascii=False, indent=2)
-    resp = writer_llm.invoke([
+    resp = invoke_with_backoff(writer_llm, [
         SystemMessage(content=SURGICAL_PATCHER_SYSTEM_PROMPT),
         HumanMessage(
             content=(
@@ -216,7 +280,11 @@ def surgical_patch_draft(
     ])
     tokens = extract_total_tokens(resp)
     patched = deduplicate_references(strip_think_tags(extract_text_content(resp.content)))
-    return (patched if len(patched) >= 300 else current_draft), tokens
+    if len(patched) < max(400, int(len(current_draft) * 0.55)):
+        return current_draft, tokens
+    if locked_para_idxs:
+        patched = apply_zero_regression_guard(current_draft, patched, locked_para_idxs)
+    return patched, tokens
 
 
 def compute_regression_rate(
@@ -290,7 +358,7 @@ def run_acv_rag_pipeline(
     revision_history: List[Dict[str, Any]] = []
 
     # Step 1: Initial Grounded Draft with Inline Citations
-    w_resp = writer_llm.invoke([
+    w_resp = invoke_with_backoff(writer_llm, [
         SystemMessage(content=ACV_WRITER_SYSTEM_PROMPT),
         HumanMessage(content=f"TOPIK:\n{topic}\n\nKONTEKS ASLI:\n{context}"),
     ])
@@ -328,8 +396,12 @@ def run_acv_rag_pipeline(
 
     for attempt in range(1, max_retries + 1):
         revision_count = attempt
+        if attempt > 1:
+            time.sleep(1.5)
+        print(f"   [ACV-RAG] Iterasi {attempt}/{max_retries}: Decomposing claims...", flush=True)
         claims, d_tok = decompose_claims(current_draft, decomp_llm)
         decomposer_tokens += d_tok
+        print(f"   [ACV-RAG] Iterasi {attempt}/{max_retries}: Verifying {len(claims)} claims asymmetrically...", flush=True)
         verdicts, c_tok = verify_claims_asymmetric(topic, context, claims, checker_llm)
         checker_tokens += c_tok
         metrics = compute_acv_metrics_from_verdicts(claims, verdicts)
@@ -363,11 +435,20 @@ def run_acv_rag_pipeline(
             break
 
         if attempt < max_retries:
-            patched_draft, p_tok = surgical_patch_draft(topic, context, current_draft, failed, writer_llm)
+            failed_ids = {fv["claim_id"] for fv in failed}
+            failed_para_idxs = {
+                int(c.get("paragraph_idx", 0))
+                for c in claims
+                if c.get("claim_id") in failed_ids and c.get("paragraph_idx")
+            }
+            all_para_idxs = {int(c.get("paragraph_idx", 0)) for c in claims if c.get("paragraph_idx")}
+            locked_para_idxs = all_para_idxs - failed_para_idxs
+            print(f"   [ACV-RAG] Patching {len(failed)} failed claims (locked paras={sorted(locked_para_idxs)})...", flush=True)
+            patched_draft, p_tok = surgical_patch_draft(
+                topic, context, current_draft, failed, writer_llm, locked_para_idxs=locked_para_idxs
+            )
             writer_tokens += p_tok
-            # Zero-Regression Rollback Guard: never accept a catastrophic truncation
-            if len(patched_draft) >= max(400, int(len(current_draft) * 0.55)):
-                current_draft = patched_draft
+            current_draft = patched_draft
 
     reg_stats = compute_regression_rate(claims_v1, verdicts_v1, claims_last, verdicts_last)
     delta_vap = round(vap_final - vap_v1, 4)

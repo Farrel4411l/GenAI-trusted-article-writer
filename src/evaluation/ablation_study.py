@@ -29,15 +29,17 @@ from src.evaluation.retrieval_baselines import FrozenCorpusIndex
 
 
 def select_pilot_topics(topics: list, n_per_genre: int = 2) -> list:
-    """Selects a balanced N=12 pilot subset (2 per genre + 2 OOC + 2 counterfactual)."""
+    """Selects a balanced N=12 pilot subset (1 head + 1 long_tail per genre + 2 OOC + 2 CF)."""
     picked = []
-    genre_counts = {}
-    for t in topics:
-        if t.get("strata") in ("head", "long_tail"):
-            g = t["genre"]
-            if genre_counts.get(g, 0) < n_per_genre:
-                picked.append(t)
-                genre_counts[g] = genre_counts.get(g, 0) + 1
+    for genre in (
+        "Wisata & Destinasi (Travel)",
+        "Kuliner Nusantara",
+        "Sejarah & Misteri Lokal",
+        "Budaya & Fakta Unik",
+    ):
+        head_one = [t for t in topics if t.get("strata") == "head" and t["genre"] == genre][:1]
+        lt_one = [t for t in topics if t.get("strata") == "long_tail" and t["genre"] == genre][:1]
+        picked.extend(head_one + lt_one)
     oocs = [t for t in topics if t.get("strata") == "out_of_context"][:2]
     cfs = [t for t in topics if t.get("strata") == "counterfactual"][:2]
     return picked + oocs + cfs
@@ -80,16 +82,24 @@ def main() -> None:
             key = (str(item["id"]), arm, args.writer_model, str(rev_id))
             if key in completed:
                 continue
-            print(f"[Run] {item['id']} ({item['strata']}) | {arm} | {item['topic']}")
-            rec = run_single_arm(
-                topic_item=item,
-                arm=arm,
-                writer_model_id=args.writer_model,
-                reviewer_model_id=args.reviewer_model,
-                frozen_index=frozen_index,
-            )
-            with open(args.runs_jsonl, "a", encoding="utf-8") as out_f:
-                out_f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            print(f"[Run] {item['id']} ({item['strata']}) | {arm} | {item['topic']}", flush=True)
+            try:
+                rec = run_single_arm(
+                    topic_item=item,
+                    arm=arm,
+                    writer_model_id=args.writer_model,
+                    reviewer_model_id=args.reviewer_model,
+                    frozen_index=frozen_index,
+                )
+                with open(args.runs_jsonl, "a", encoding="utf-8") as out_f:
+                    out_f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                print(
+                    f"   -> Done: passed={rec['is_passed']}, rev={rec['revision_count']}, "
+                    f"tokens={rec['total_tokens']}, lat={rec['total_latency_s']}s",
+                    flush=True,
+                )
+            except Exception as exc:
+                print(f"   -> ERROR on {item['id']} | {arm}: {type(exc).__name__}: {exc}", flush=True)
             if args.cooldown > 0:
                 time.sleep(args.cooldown)
 
