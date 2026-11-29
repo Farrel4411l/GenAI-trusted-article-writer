@@ -88,6 +88,7 @@ class LocalNLIJudge:
         answer: str,
         context: str,
         entail_threshold: float = 0.50,
+        max_sents: int = 12,
     ) -> Dict[str, Any]:
         """
         Splits article body into sentences and checks entailment against the closest
@@ -120,8 +121,7 @@ class LocalNLIJudge:
                     win = " ".join(ch_sents[i : i + 2])[:700]
                     windows.append(win)
 
-        # Evenly sample up to 12 sentences spanning intro, body, and conclusion
-        max_sents = 12
+        # Evenly sample up to max_sents sentences spanning intro, body, and conclusion
         if len(sentences) <= max_sents:
             target_sents = sentences
         else:
@@ -152,16 +152,27 @@ def evaluate_jsonl_with_nli(
     runs_jsonl: str = os.path.join("research", "results", "ablation_runs.jsonl"),
     out_csv: str = os.path.join("research", "results", "nli_judge_scores.csv"),
     model_name: str = DEFAULT_NLI_MODEL,
+    max_sents: int = 12,
+    start_idx: int = 0,
+    end_idx: int = 0,
+    threads: int = 0,
 ) -> pd.DataFrame:
-    """Scores every run in `ablation_runs.jsonl` using the local NLI Judge ($0 cost)."""
+    """Scores every run in `ablation_runs.jsonl` (or a slice) using the local NLI Judge ($0 cost)."""
+    if threads > 0:
+        import torch
+        torch.set_num_threads(threads)
     judge = LocalNLIJudge(model_name=model_name)
     rows = []
     with open(runs_jsonl, "r", encoding="utf-8") as f:
         lines = [ln.strip() for ln in f if ln.strip()]
 
-    for idx, ln in enumerate(lines, start=1):
+    hi = end_idx if end_idx > 0 else len(lines)
+    target_lines = lines[start_idx:hi]
+    for idx, ln in enumerate(target_lines, start=1):
         rec = json.loads(ln)
-        res = judge.score_article_against_context(rec.get("draft_final", ""), rec.get("retrieved_context", ""))
+        res = judge.score_article_against_context(
+            rec.get("draft_final", ""), rec.get("retrieved_context", ""), max_sents=max_sents
+        )
         rows.append({
             "topic_id": rec["topic_id"],
             "system_arm": rec["system_arm"],
@@ -170,13 +181,13 @@ def evaluate_jsonl_with_nli(
             "nli_mean_entail_prob": res["nli_mean_entail_prob"],
             "nli_sentence_count": res["sentence_count"],
         })
-        if idx % 8 == 0 or idx == len(lines):
-            print(f"[Local NLI Judge] Processed {idx}/{len(lines)}", flush=True)
+        if idx % 20 == 0 or idx == len(target_lines):
+            print(f"[Local NLI Judge {start_idx}:{hi}] Processed {idx}/{len(target_lines)}", flush=True)
 
     df = pd.DataFrame(rows)
     os.makedirs(os.path.dirname(out_csv), exist_ok=True)
     df.to_csv(out_csv, index=False)
-    print(f"Saved local NLI scores -> {out_csv}")
+    print(f"Saved local NLI scores -> {out_csv} ({len(df)} rows)")
     return df
 
 
@@ -185,8 +196,12 @@ def main() -> None:
     parser.add_argument("--input", default=os.path.join("research", "results", "ablation_runs.jsonl"))
     parser.add_argument("--output", default=os.path.join("research", "results", "nli_judge_scores.csv"))
     parser.add_argument("--model", default=DEFAULT_NLI_MODEL)
+    parser.add_argument("--max-sents", type=int, default=12)
+    parser.add_argument("--start", type=int, default=0)
+    parser.add_argument("--end", type=int, default=0)
+    parser.add_argument("--threads", type=int, default=0)
     args = parser.parse_args()
-    evaluate_jsonl_with_nli(args.input, args.output, args.model)
+    evaluate_jsonl_with_nli(args.input, args.output, args.model, args.max_sents, args.start, args.end, args.threads)
 
 
 if __name__ == "__main__":

@@ -186,6 +186,7 @@ def compute_confusion_metrics(y_true: List[int], y_pred: List[int]) -> Dict[str,
 from src.evaluation.surgical_verifier import (
     compute_acv_metrics_from_verdicts,
     decompose_claims,
+    validate_footer_urls,
     verify_claims_asymmetric,
 )
 
@@ -197,7 +198,10 @@ def run_acv_checker_on_draft(
     checker_llm: Any,
     decomp_llm: Any,
 ) -> Tuple[bool, str, int]:
-    """Runs ACV-RAG Asymmetric Checker (1 = hallucination caught, 0 = clean/all supported)."""
+    """Runs ACV-RAG Asymmetric Checker + $0 deterministic footer URL guard (1 = hallucination caught)."""
+    url_issues = validate_footer_urls(draft, context)
+    if url_issues:
+        return True, json.dumps(url_issues, ensure_ascii=False), 0
     claims, d_tok = decompose_claims(draft, decomp_llm)
     verdicts, c_tok = verify_claims_asymmetric(topic, context, claims, checker_llm)
     metrics = compute_acv_metrics_from_verdicts(claims, verdicts)
@@ -214,9 +218,11 @@ def main() -> None:
     parser.add_argument("--out-json", default=DEFAULT_OUT_JSON)
     parser.add_argument("--reviewer-model", default="openrouter/openai/gpt-oss-120b")
     parser.add_argument("--injector-model", default="openrouter/google/gemini-3.5-flash-lite")
+    parser.add_argument("--decomp-model", default="", help="Optional strict temp=0 model for ACV Claim Decomposer (defaults to --injector-model).")
     parser.add_argument("--mode", default="compare", choices=["reviewer", "acv", "compare"])
     parser.add_argument("--max-samples", type=int, default=100)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--workers", type=int, default=1, help="Parallel topic workers for faster evaluation.")
     args = parser.parse_args()
 
     random.seed(args.seed)
@@ -228,22 +234,19 @@ def main() -> None:
 
     reviewer_llm = build_strict_llm(args.reviewer_model, temperature=0.0)
     injector_llm = build_strict_llm(args.injector_model, temperature=0.2)
+    decomp_llm = build_strict_llm(args.decomp_model, temperature=0.0) if args.decomp_model else injector_llm
 
-    rows: List[Dict[str, Any]] = []
-    y_true: List[int] = []
-    y_pred_rev: List[int] = []
-    y_pred_acv: List[int] = []
+    print(f"=== 5-CLASS HALLUCINATION INJECTION TEST ({len(clean_samples)} clean + {len(clean_samples)} perturbed | mode={args.mode} | workers={args.workers}) ===")
 
-    print(f"=== 5-CLASS HALLUCINATION INJECTION TEST ({len(clean_samples)} clean + {len(clean_samples)} perturbed | mode={args.mode}) ===")
-
-    for idx, sample in enumerate(clean_samples):
+    def _eval_one(item: Tuple[int, Dict[str, Any]]) -> Tuple[int, List[Dict[str, Any]]]:
+        idx, sample = item
         topic = sample["topic"]
         ctx = sample["retrieved_context"]
         clean_draft = sample["draft_final"]
         h_type = PERTURBATION_TYPES[idx % len(PERTURBATION_TYPES)]
-
         bad_draft, inj_note = inject_hallucination(clean_draft, ctx, h_type, injector_llm)
 
+        pair_rows: List[Dict[str, Any]] = []
         for case_lbl, gt, draft_txt, cat in [
             ("clean", 0, clean_draft, "none"),
             ("perturbed", 1, bad_draft, h_type),
@@ -253,12 +256,8 @@ def main() -> None:
             if args.mode in ("reviewer", "compare"):
                 pred_rev, fb_rev, tok_rev = run_reviewer_check(topic, ctx, draft_txt, reviewer_llm)
             if args.mode in ("acv", "compare"):
-                pred_acv, fb_acv, tok_acv = run_acv_checker_on_draft(topic, ctx, draft_txt, reviewer_llm, injector_llm)
-
-            y_true.append(gt)
-            y_pred_rev.append(int(pred_rev))
-            y_pred_acv.append(int(pred_acv))
-            rows.append({
+                pred_acv, fb_acv, tok_acv = run_acv_checker_on_draft(topic, ctx, draft_txt, reviewer_llm, decomp_llm)
+            pair_rows.append({
                 "topic_id": sample["topic_id"],
                 "topic": topic,
                 "reviewer_model": args.reviewer_model,
@@ -274,8 +273,42 @@ def main() -> None:
                 "reviewer_tokens": tok_rev,
                 "acv_tokens": tok_acv,
             })
+        return idx, pair_rows
 
-        print(f"[{idx + 1}/{len(clean_samples)}] {sample['topic_id']} ({h_type}) -> clean(rev={y_pred_rev[-2]},acv={y_pred_acv[-2]}) | bad(rev={y_pred_rev[-1]},acv={y_pred_acv[-1]})", flush=True)
+    results_by_idx: Dict[int, List[Dict[str, Any]]] = {}
+    items = list(enumerate(clean_samples))
+    if args.workers > 1:
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
+            futs = [pool.submit(_eval_one, it) for it in items]
+            for fut in as_completed(futs):
+                i, pr = fut.result()
+                results_by_idx[i] = pr
+                print(
+                    f"[{len(results_by_idx)}/{len(clean_samples)}] {pr[0]['topic_id']} ({pr[1]['hallucination_category']}) -> "
+                    f"clean(rev={pr[0]['predicted_reviewer']},acv={pr[0]['predicted_acv']}) | bad(rev={pr[1]['predicted_reviewer']},acv={pr[1]['predicted_acv']})",
+                    flush=True,
+                )
+    else:
+        for it in items:
+            i, pr = _eval_one(it)
+            results_by_idx[i] = pr
+            print(
+                f"[{i + 1}/{len(clean_samples)}] {pr[0]['topic_id']} ({pr[1]['hallucination_category']}) -> "
+                f"clean(rev={pr[0]['predicted_reviewer']},acv={pr[0]['predicted_acv']}) | bad(rev={pr[1]['predicted_reviewer']},acv={pr[1]['predicted_acv']})",
+                flush=True,
+            )
+
+    rows: List[Dict[str, Any]] = []
+    y_true: List[int] = []
+    y_pred_rev: List[int] = []
+    y_pred_acv: List[int] = []
+    for i in range(len(clean_samples)):
+        for r in results_by_idx[i]:
+            rows.append(r)
+            y_true.append(int(r["ground_truth_hallucinated"]))
+            y_pred_rev.append(int(r["predicted_reviewer"]))
+            y_pred_acv.append(int(r["predicted_acv"]))
 
     df = pd.DataFrame(rows)
 

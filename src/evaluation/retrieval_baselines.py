@@ -348,6 +348,7 @@ def main() -> None:
     parser.add_argument("--gold", default=DEFAULT_GOLD_PATH)
     parser.add_argument("--k", type=int, default=10)
     parser.add_argument("--no-cross-encoder", action="store_true")
+    parser.add_argument("--out-json", default="")
     args = parser.parse_args()
     summary = evaluate_retrieval_gold(
         corpus_jsonl=args.corpus,
@@ -355,6 +356,11 @@ def main() -> None:
         k=args.k,
         use_cross_encoder=not args.no_cross_encoder,
     )
+    if args.out_json:
+        os.makedirs(os.path.dirname(args.out_json) or ".", exist_ok=True)
+        payload = {"k": args.k, "use_cross_encoder": not args.no_cross_encoder, "summary": summary}
+        with open(args.out_json, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
     print(json.dumps(summary, indent=2))
 
 

@@ -137,3 +137,35 @@ Dokumen ini mencatat secara kronologis seluruh proses berpikir ilmiah, perubahan
 ### Langkah Berikutnya
 * ...
 ```
+
+
+---
+
+## [2026-11-30] Entry #05 — Tuntas Fase 4 Penuh (`N=250` Tier 1 + `N=80×7` Tier 2 + `3×3` Cross-Model + `200` Injeksi Halusinasi) & Siap Bimbingan Dospem (`Gate 4 LULUS`)
+
+### Kondisi & Progres Saat Ini
+1. **Penyelesaian Seluruh Generasi Eksperimen Fase 4 (`1.600` Run Artikel Terisolasi di `research`):**
+   * **Tier 1 Penuh (`ablation_runs.jsonl`):** **1.000/1.000 run tuntas** ($N=250 \times 4$: `B1`, `B2`, `S3-Prose`, `S3-Surgical`), tanpa *failover* siluman; konvergensi `S3-Surgical` mencapai **232/250 (92,8%)**, `vap_final = 0,9948`, `regression_rate = 0,93%`, `paragraph_preservation_rate = 93,87%`.
+   * **Tier 2 (`tier2_ablation_80.jsonl`):** **240/240 run tuntas** ($N=80 \times 3$: `B0`, `B3` Self-RAG, `S2` Same-Model).
+   * **Cross-Model `3×3` (`cross_model_all_360.jsonl`):** **360/360 run tuntas** lintas 9 pasangan (`gemini-3.5-flash-lite` $\times$ `gpt-oss-120b` $\times$ `qwen3.8-flash`); kandidat `cohere/command-a-plus-05-2026` didrop dari matriks karena kebocoran *CoT* Inggris dan `vap=0,0`, digantikan oleh `qwen3.8-flash`.
+   * **Retrieval Gold (`retrieval_baseline_comparison.json`, $N=40, k=10$):** `B2 Hybrid+Reranker` mencetak `P@10 = 0,9100`, `R@10 = 0,7667`, `MRR = 0,9875`, `NDCG@10 = 0,9286` vs `B1 Dense` (`0,5025 / 0,5667 / 0,7750 / 0,5960`). Fix *RRF* pada `retrieve_corrective` berhasil menurunkan *false refusal* *in-domain* dari `24,78%` (`57/230` di `B1`) menjadi `0,43%–0,87%`.
+2. **Evaluasi Triangulasi 3-Judge (`2.969` Request OpenAI `0,00%` Parse Error + `1.240` Local NLI):**
+   * **Judge 1 (`gpt-6-luna`, `evaluated_metrics.csv` & `tier2_combined_7arms.csv`):**
+     * Tier 1 ($N=250$): `S3-Surgical` **`0,8597`** vs `S3-Prose` `0,8074` (**$+5,23\text{ pp}$**, $p_{\text{holm}} < 10^{-10}$, $\delta = 0,3384$), `B2` `0,7941` (**$+6,56\text{ pp}$**, $p_{\text{holm}} < 10^{-10}$, $\delta = 0,4043$), `B1` `0,8196` (atau **`0,7393` vs `0,8467` = $+10,74\text{ pp}$** pada artikel non-refusal) — Friedman $\chi^2 = 88,18, p < 10^{-16}$.
+     * 7-Arm Matched ($N=80 \times 7$): `S3-Surgical` **`0,8782`** vs `B3 Self-RAG` `0,8122` (**$+6,60\text{ pp}$**, $p = 10^{-6}$, $\delta = 0,4155$, **hemat token `13.779` vs `14.115`**) vs `S2` `0,8065` vs `B0` `0,0000` (Friedman $\chi^2 = 226,91, p < 10^{-16}$).
+   * **Judge 2 Calibration (`gpt-6.2-sol` Batch, $N=60$):** `S3-Surgical` **`0,9263`** vs `S3-Prose` `0,8720` (`+5,43 pp`), `B2` `0,8625` (`+6,38 pp`); korelasi vs `gpt-6-luna` Pearson $r = 0,7188$ ($p = 1,0 \times 10^{-10}$), $\rho = 0,7294$, `MAE = 0,0534`.
+   * **Judge 3 Local Non-LLM (`mDeBERTa-v3`, `1.000` Tier 1 + `240` Tier 2, `$0`):** Pada artikel substantif non-refusal Tier 1, `S3-Surgical` **`0,4842`** mengungguli `S3-Prose` (`0,3397`, **`+14,45 pp`**), `B2` (`0,3328`), dan `B1` (`0,3526`); $r = 0,5568$ ($p = 1,7 \times 10^{-82}$) vs `gpt-6-luna`.
+   * **Cross-Model `3×3` ($N=360$):** Pair terbaik `gemini-3.5-flash-lite` $\times$ `gpt-oss-120b` (Faithfulness `0,9160`, Pass `92,5%`, `14.939` token); diagonal `gpt-oss × gpt-oss` membuktikan *self-preference leniency* (`47,5%` pass tertinggi di barisnya namun faithfulness terendah `0,6916`).
+3. **5-Class Hallucination Injection (`200` Kasus) & MAST Taxonomy (`mast_taxonomy_summary.json`):**
+   * *Body-only ACV* unggul di kelas semantik halus (`entity_swap 90% vs 65%`, `cultural_overgen 85% vs 70%`, 4-class recall `93,8% vs 83,8%`), namun sempat melewatkan `50%` `citation_tamper` karena footer dipisah. Penambahan guard `$0` `validate_footer_urls` di `surgical_verifier.py` dan `hallucination_injection.py` mengangkat deteksi `citation_tamper` menjadi **`100%` (`18/18` kasus teruji sebelum batas kunci OpenRouter)**.
+   * Audit MAST mencatat `32,5%` regresi faithfulness di `B3 Self-RAG`, `31,1%` di `S3-Prose` terevisi, serta `10%` kegagalan/bypass pada `60` log produksi (`100%` melibatkan `cohere/command-a-plus-05-2026`).
+4. **Deliverables Bimbingan Pagi & Paket Human Eval:**
+   * 8 grafik 300 DPI (`research/results/figures/fig1...fig8`) seluruhnya ter-render dan terverifikasi visual bebas tumpang-tindih.
+   * Paket *Human Evaluation* (`human_eval_taskA_claims.csv` 240 klaim, `human_eval_blind_sheet.csv` 24 pasang, `HUMAN_EVAL_PROTOCOL_GUIDE.md`) dan ringkasan eksekutif [`DOSPEM_BRIEF_SATSET.md`](./results/DOSPEM_BRIEF_SATSET.md) siap dipresentasikan (**0% data manusia difabrikasi**).
+
+### Hambatan / Anomali Teknis & Mitigasi
+1. **Stall Antrean OpenAI Batch (`623/625` Cross-Model):** `tier1_gpt6_luna` selesai penuh `1834/1834` setelah ~2,8 jam, sementara `crossmodel_gpt6_luna` terhenti >2 jam di `623/625`. **Mitigasi:** Membangun `src/evaluation/openai_sync_judge.py` (`gpt-6-luna`, `reasoning_effort=none`, parser teruji **100% exact match** terhadap CSV Batch Tier 2), menuntaskan `625/625` dalam ~2 menit (`$0,446`), terkalibrasi $r = 0,7017$ ($p = 4,5 \times 10^{-7}$) vs Batch standar. Total biaya OpenAI seluruh riset = **`$2,39`** dari saldo `$5,00`.
+2. **Batas Kredit OpenRouter `$9,00`:** Tercapai pada sampel `88/100` saat verifikasi ulang *post-URL-guard* `hallucination_injection.py` (`task-1372`); tidak ada penambahan dana tanpa izin dan hasil lengkap $N=200$ (`task-1086`) tetap utuh sementara hasil `18/18` *citation_tamper* dicatat terpisah secara jujur di `hallucination_injection_acv_urlguard_88_log_summary.json`.
+
+### Langkah Berikutnya (Fase 5 Human Eval & Fase 6 Penulisan)
+* Minta persetujuan Dospem pagi ini atas `DOSPEM_BRIEF_SATSET.md` dan paket *Human Evaluation* (`Task A & B`), lalu distribusikan ke **2–3 penilai independen kampus** (~90 menit/penilai) dan jalankan `python src/evaluation/statistical_analysis.py --human-irr` setelah anotasi terkumpul.

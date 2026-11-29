@@ -1,6 +1,6 @@
 # Research Implementation Plan — Paper 1 (Target: Beyond SINTA 1 / Scopus Q1)
 
-> **Status Dokumen:** `FASE 1 & 2 SELESAI (GATE 1 & 2 LULUS)` — Siap Menuju Fase 3 (Pilot Audit $N=12$)  
+> **Status Dokumen:** `FASE 1–4 SELESAI (GATE 1–4 LULUS) — SIAP BIMBINGAN DOSPEM & FASE 5 HUMAN EVAL`  
 > **Branch Aktif:** `research` (**0% menyentuh branch `main` dan sistem otomasi magang Travelista.id**)  
 > **Aturan Perubahan (*Change Control*):** Setiap perubahan keputusan, ruang lingkup, model, dataset, atau jadwal **WAJIB** memperbarui dokumen ini terlebih dahulu dan mencatat alasan serta dampaknya di [`research/logs.md`](./logs.md).
 

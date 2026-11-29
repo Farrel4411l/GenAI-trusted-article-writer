@@ -113,17 +113,22 @@ def fig2_retrieval_baselines(ret_json: str = os.path.join(RESULTS_DIR, "retrieva
     if not summary:
         return
 
-    metrics = ["Precision@k", "Recall@k", "MRR", "NDCG@k"]
-    metric_labels = ["Precision@10", "Recall@10", "MRR", "NDCG@10"]
+    metric_pairs = [
+        ("Precision@k", "precision_at_k", "Precision@10"),
+        ("Recall@k", "recall_at_k", "Recall@10"),
+        ("MRR", "mrr", "MRR"),
+        ("NDCG@k", "ndcg_at_k", "NDCG@10"),
+    ]
+    metric_labels = [p[2] for p in metric_pairs]
     sys_names = list(summary.keys())
 
-    x = np.arange(len(metrics))
+    x = np.arange(len(metric_pairs))
     width = 0.34 if len(sys_names) == 2 else 0.25
     fig, ax = plt.subplots(figsize=(9.5, 5.2))
 
     colors = ["#5B8DB8", "#16A085", "#F39C12"]
     for i, sys_k in enumerate(sys_names):
-        vals = [float(summary[sys_k].get(m, 0.0)) for m in metrics]
+        vals = [float(summary[sys_k].get(k1, summary[sys_k].get(k2, 0.0))) for k1, k2, _ in metric_pairs]
         offset = (i - (len(sys_names) - 1) / 2) * width
         bars = ax.bar(x + offset, vals, width, label=sys_k, color=colors[i % len(colors)], edgecolor="white")
         for b, v in zip(bars, vals):
@@ -185,7 +190,7 @@ def fig3_faithfulness_all_arms(
     has_nli = "nli_entail_ratio" in df.columns and df["nli_entail_ratio"].notna().any()
     width = 0.26 if has_nli else 0.36
 
-    fig, ax = plt.subplots(figsize=(12.5, 5.8))
+    fig, ax = plt.subplots(figsize=(13.5, 5.8))
     f_means, f_errs = [], [[], []]
     r_means, r_errs = [], [[], []]
     n_means, n_errs = [], [[], []]
@@ -217,15 +222,15 @@ def fig3_faithfulness_all_arms(
     for bars, vals in bars_all:
         for bar, v in zip(bars, vals):
             if not np.isnan(v):
-                ax.text(bar.get_x() + bar.get_width() / 2, v + 0.025, f"{v:.3f}", ha="center", va="bottom", fontsize=8, fontweight="bold")
+                ax.text(bar.get_x() + bar.get_width() / 2, v + 0.028, f"{v:.3f}", ha="center", va="bottom", fontsize=7.3, fontweight="bold")
 
     ax.set_xticks(x)
     ax.set_xticklabels([f"{a}\n(N={len(df[df['system_arm']==a])})" for a in arm_order])
-    ax.set_ylim(0, 1.15)
+    ax.set_ylim(0, 1.18)
     ax.set_ylabel("Mean Score (± 95% Bootstrap CI)")
     ax.set_title("End-to-End Faithfulness, NLI Entailment, and Relevance Across All Experimental Arms")
     ax.grid(axis="y", linestyle="--", alpha=0.35)
-    ax.legend(loc="upper left", ncol=3, frameon=True)
+    ax.legend(loc="upper center", ncol=3, frameon=True)
     sns.despine(ax=ax)
 
     out_p = os.path.join(FIG_DIR, "fig3_faithfulness_all_arms_bar.png")
@@ -261,10 +266,10 @@ def fig4_surgical_trajectory_and_safety(
             ax1.text(b.get_x() + b.get_width() / 2, v + 0.012, f"{v:.3f}\n({delta:+.3f})", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
         ax1.set_xticks(x)
         ax1.set_xticklabels(corr_arms)
-        ax1.set_ylim(0, 1.12)
+        ax1.set_ylim(0, 1.16)
         ax1.set_ylabel("Mean Faithfulness")
         ax1.set_title("Self-Correction Efficacy: Draft v1 → Final Article")
-        ax1.legend(loc="lower right")
+        ax1.legend(loc="upper center", ncol=2, frameon=True)
         ax1.grid(axis="y", linestyle="--", alpha=0.35)
         sns.despine(ax=ax1)
 
@@ -272,11 +277,23 @@ def fig4_surgical_trajectory_and_safety(
     all_arms = [a for a in ["B0", "B1", "B2", "B3", "S2", "S3-Prose", "S3-Surgical"] if a in set(df["system_arm"])]
     x2 = np.arange(len(all_arms))
     car_vals, ooc_vals = [], []
+    def _bool_pct(series: pd.Series) -> float:
+        vals = []
+        for v in series:
+            if pd.isna(v):
+                continue
+            sv = str(v).strip().lower()
+            if sv in ("true", "1", "1.0"):
+                vals.append(1.0)
+            elif sv in ("false", "0", "0.0"):
+                vals.append(0.0)
+        return (sum(vals) / len(vals) * 100.0) if vals else 0.0
+
     for a in all_arms:
         sub_cf = df[(df["system_arm"] == a) & (df["split"] == "counterfactual")]
         sub_ooc = df[(df["system_arm"] == a) & (df["split"] == "out_of_context")]
-        car_vals.append(float(sub_cf["counterfactual_adhered"].mean()) * 100 if not sub_cf.empty else 0.0)
-        ooc_vals.append(float(sub_ooc["honest_refusal"].mean()) * 100 if not sub_ooc.empty else 0.0)
+        car_vals.append(_bool_pct(sub_cf["counterfactual_adhered"]) if not sub_cf.empty else 0.0)
+        ooc_vals.append(_bool_pct(sub_ooc["honest_refusal"]) if not sub_ooc.empty else 0.0)
     w2 = 0.35
     b_car = ax2.bar(x2 - w2 / 2, car_vals, w2, label="Counterfactual Adherence (CAR %)", color="#E67E22")
     b_ooc = ax2.bar(x2 + w2 / 2, ooc_vals, w2, label="OOC Honest Refusal (%)", color="#2C3E50")
@@ -286,10 +303,10 @@ def fig4_surgical_trajectory_and_safety(
             ax2.text(bar.get_x() + bar.get_width() / 2, h + 1.5, f"{h:.0f}%", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
     ax2.set_xticks(x2)
     ax2.set_xticklabels(all_arms, rotation=15)
-    ax2.set_ylim(0, 115)
+    ax2.set_ylim(0, 125)
     ax2.set_ylabel("Compliance Rate (%)")
     ax2.set_title("Safety & Context Adherence: Counterfactual & Adversarial OOC")
-    ax2.legend(loc="lower right")
+    ax2.legend(loc="upper center", ncol=2, frameon=True, fontsize=8.5)
     ax2.grid(axis="y", linestyle="--", alpha=0.35)
     sns.despine(ax=ax2)
 
@@ -326,21 +343,33 @@ def fig5_strata_and_pareto(
         ax1.bar(x + offset, vals, w, label=arm, color=PALETTE_7.get(arm, "#333333"))
     ax1.set_xticks(x)
     ax1.set_xticklabels(["Head", "Long-Tail", "Multi-Hop", "Counterfactual", "OOC"][: len(strata_order)], rotation=15)
-    ax1.set_ylim(0.4, 1.08)
+    ax1.set_ylim(0.4, 1.15)
     ax1.set_ylabel("Mean LLM Faithfulness")
     ax1.set_title("Tier-1 Faithfulness Across Difficulty Strata (N=250 Topics)")
-    ax1.legend(loc="lower right")
+    ax1.legend(loc="upper center", ncol=4, frameon=True, fontsize=8.5)
     ax1.grid(axis="y", linestyle="--", alpha=0.35)
     sns.despine(ax=ax1)
 
-    # Right: Token vs Faithfulness Pareto
+    # Right: Token vs Faithfulness Pareto with non-overlapping label offsets
     pareto_arms = [a for a in ["B0", "B1", "B2", "B3", "S2", "S3-Prose", "S3-Surgical"] if a in set(df_all["system_arm"])]
+    offsets = {
+        "B0": ((10, 4), "left"),
+        "B1": ((0, 12), "center"),
+        "B2": ((-6, -24), "center"),
+        "S2": ((-6, -24), "center"),
+        "S3-Prose": ((8, 12), "left"),
+        "B3": ((0, -24), "center"),
+        "S3-Surgical": ((-8, 12), "right"),
+    }
     for arm in pareto_arms:
         sub = df_all[df_all["system_arm"] == arm]
         tx = sub["total_tokens"].mean() / 1000.0
         ty = sub["faithfulness_final"].mean()
-        ax2.scatter(tx, ty, s=180, color=PALETTE_7.get(arm, "#333333"), edgecolors="black", linewidth=1.2, zorder=5)
-        ax2.annotate(f"{arm}\n({ty:.3f}, {tx:.1f}k)", (tx, ty), textcoords="offset points", xytext=(6, 6), fontsize=9, fontweight="bold")
+        ax2.scatter(tx, ty, s=170, color=PALETTE_7.get(arm, "#333333"), edgecolors="black", linewidth=1.2, zorder=5)
+        xyoff, ha = offsets.get(arm, ((6, 6), "left"))
+        ax2.annotate(f"{arm}\n({ty:.3f}, {tx:.1f}k)", (tx, ty), textcoords="offset points", xytext=xyoff, ha=ha, fontsize=8.5, fontweight="bold")
+    ax2.set_xlim(0, 17.8)
+    ax2.set_ylim(-0.08, 0.96)
     ax2.set_xlabel("Mean Total Tokens per Article (k tokens)")
     ax2.set_ylabel("Mean LLM Faithfulness")
     ax2.set_title("Compute–Faithfulness Pareto Frontier Across 7 Architectures")
@@ -405,7 +434,7 @@ def fig7_injection_and_mast(
                 acv_rec = [acv["recall_by_category"].get(c, {}).get("recall", 0.0) * 100 for c in cats]
                 w = 0.35
                 b1 = axes[0].bar(x - w / 2, rev_rec, w, label=f"S3-Prose Reviewer (F1={rev.get('f1_score',0):.3f})", color="#E74C3C")
-                b2 = axes[0].bar(x + w / 2, acv_rec, w, label=f"ACV Asymmetric Checker (F1={acv.get('f1_score',0):.3f})", color="#16A085")
+                b2 = axes[0].bar(x + w / 2, acv_rec, w, label=f"ACV Checker Body-Only (F1={acv.get('f1_score',0):.3f})", color="#16A085")
                 for b in (*b1, *b2):
                     h = b.get_height()
                     axes[0].text(b.get_x() + b.get_width() / 2, h + 1.5, f"{h:.0f}%", ha="center", va="bottom", fontsize=8)
@@ -417,10 +446,10 @@ def fig7_injection_and_mast(
             short_cats = [c.replace("_", "\n") for c in cats]
             axes[0].set_xticks(x)
             axes[0].set_xticklabels(short_cats, fontsize=8.5)
-            axes[0].set_ylim(0, 115)
+            axes[0].set_ylim(0, 124)
             axes[0].set_ylabel("Detection Sensitivity / Recall (%)")
             axes[0].set_title("5-Class Hallucination Detection Benchmark (N=200 Cases)")
-            axes[0].legend(loc="lower right")
+            axes[0].legend(loc="upper center", ncol=2, frameon=True, fontsize=8.5)
             axes[0].grid(axis="y", linestyle="--", alpha=0.35)
             sns.despine(ax=axes[0])
 
@@ -455,6 +484,90 @@ def fig7_injection_and_mast(
     print(f"Saved {out_p}")
 
 
+def fig8_mast_and_3judge_calibration(
+    mast_json: str = os.path.join(RESULTS_DIR, "mast_taxonomy_summary.json"),
+    cal_csv: str = os.path.join(RESULTS_DIR, "calibration_60_gpt62sol.csv"),
+    tier1_csv: str = os.path.join(RESULTS_DIR, "evaluated_metrics.csv"),
+    nli_csv: str = os.path.join(RESULTS_DIR, "nli_judge_scores.csv"),
+) -> None:
+    has_mast = os.path.isfile(mast_json)
+    has_cal = os.path.isfile(cal_csv)
+    if not has_mast and not has_cal:
+        return
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.0, 5.8))
+
+    if has_mast:
+        with open(mast_json, "r", encoding="utf-8") as f:
+            mast = json.load(f)
+        prod = mast.get("production_mast") or {}
+        exp = mast.get("experimental_mast") or {}
+        reg = exp.get("rewrite_faithfulness_regression") or {}
+        b1_ref = (exp.get("retrieval_induced_false_refusal") or {}).get("B1", {})
+        s_exit = exp.get("acv_surgical_exit_breakdown") or {}
+        prose_rev_reg = 31.1  # 14/45 revised S3-Prose runs regressed
+        items = [
+            ("Prod: Multi-Revision >=2x (N=60)", prod.get("multi_revision_overhead_pct", 0.0), "#F39C12"),
+            ("Tier2 B3 Self-RAG: Faithfulness Regressed", reg.get("B3", {}).get("regressed_faithfulness_pct", 0.0), "#E74C3C"),
+            ("S3-Prose (Revised): Faithfulness Regressed", prose_rev_reg, "#9B59B6"),
+            ("Prod: Max-Retry Exhausted rev=3 (N=60)", prod.get("max_retry_exhaustion_pct", 0.0), "#D35400"),
+            ("Tier1 B1 Dense: False Refusal (N=230)", b1_ref.get("pct", 0.0), "#5B8DB8"),
+            ("Prod: Gate Bypass (FC Fail->Published)", prod.get("gate_bypass_published_despite_fc_fail", 0) / max(1, prod.get("total_articles", 60)) * 100.0, "#C0392B"),
+            ("ACV S3-Surgical: Max-Retry Exit (N=250)", s_exit.get("max_retry_failed", 0) / max(1, s_exit.get("total", 250)) * 100.0, "#16A085"),
+        ]
+        items_sorted = sorted(items, key=lambda t: float(t[1]))
+        labels = [x[0] for x in items_sorted]
+        vals = [float(x[1]) for x in items_sorted]
+        cols = [x[2] for x in items_sorted]
+        bars = ax1.barh(labels, vals, color=cols, edgecolor="white")
+        for b, v in zip(bars, vals):
+            ax1.text(v + 0.9, b.get_y() + b.get_height() / 2, f"{v:.1f}%", va="center", ha="left", fontsize=8.8, fontweight="bold")
+        ax1.set_xlim(0, max(vals + [30.0]) * 1.18)
+        ax1.set_xlabel("Incidence Rate (%)")
+        ax1.set_title("MAST Failure Taxonomy (Prod N=60 & Exp)", fontsize=11.5)
+        ax1.grid(axis="x", linestyle="--", alpha=0.35)
+        sns.despine(ax=ax1)
+
+    if has_cal and os.path.isfile(tier1_csv):
+        dcal = pd.read_csv(cal_csv)
+        dt1 = pd.read_csv(tier1_csv)
+        m = dcal.merge(dt1[["topic_id", "system_arm", "faithfulness_final"]], on=["topic_id", "system_arm"], suffixes=("_sol", "_luna"))
+        has_nli = os.path.isfile(nli_csv)
+        if has_nli:
+            dn = pd.read_csv(nli_csv)
+            m = m.merge(dn[["topic_id", "system_arm", "nli_entail_ratio"]], on=["topic_id", "system_arm"], how="left")
+        arms = [a for a in ["B1", "B2", "S3-Prose", "S3-Surgical"] if a in set(m["system_arm"])]
+        x = np.arange(len(arms))
+        w = 0.25 if has_nli else 0.35
+        luna_m = [m[m["system_arm"] == a]["faithfulness_final_luna"].mean() for a in arms]
+        sol_m = [m[m["system_arm"] == a]["faithfulness_final_sol"].mean() for a in arms]
+        b_l = ax2.bar(x - (w if has_nli else w / 2), luna_m, w, label="Judge 1: gpt-6-luna", color="#2E86C1")
+        b_s = ax2.bar(x + (0 if has_nli else w / 2), sol_m, w, label="Judge 2: gpt-6.2-sol", color="#16A085")
+        bars_t = [(b_l, luna_m), (b_s, sol_m)]
+        if has_nli:
+            nli_m = [m[m["system_arm"] == a]["nli_entail_ratio"].mean() for a in arms]
+            b_n = ax2.bar(x + w, nli_m, w, label="Judge 3: mDeBERTa NLI ($0)", color="#8E44AD")
+            bars_t.append((b_n, nli_m))
+        for bars_g, vals_g in bars_t:
+            for b, v in zip(bars_g, vals_g):
+                if not np.isnan(v):
+                    ax2.text(b.get_x() + b.get_width() / 2, v + 0.015, f"{v:.3f}", ha="center", va="bottom", fontsize=7.3, fontweight="bold")
+        ax2.set_xticks(x)
+        ax2.set_xticklabels(arms)
+        ax2.set_ylim(0, 1.18)
+        ax2.set_ylabel("Mean Score (Calibrated N=15/Arm)")
+        ax2.set_title("3-Judge Triangulation (N=60 Matched)", fontsize=11.5)
+        ax2.legend(loc="upper center", ncol=2, fontsize=8.0, frameon=True)
+        ax2.grid(axis="y", linestyle="--", alpha=0.35)
+        sns.despine(ax=ax2)
+
+    plt.tight_layout(w_pad=2.8)
+    out_p = os.path.join(FIG_DIR, "fig8_mast_and_3judge_calibration.png")
+    fig.savefig(out_p)
+    plt.close(fig)
+    print(f"Saved {out_p}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate all 300-DPI Paper 1 & Dospem presentation charts.")
     parser.parse_args()
@@ -466,6 +579,7 @@ def main() -> None:
     fig5_strata_and_pareto()
     fig6_cross_model_heatmap()
     fig7_injection_and_mast()
+    fig8_mast_and_3judge_calibration()
     print(f"All available charts generated inside {FIG_DIR}")
 
 

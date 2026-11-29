@@ -1,0 +1,122 @@
+[
+  {
+    "topic_id": "H_K13",
+    "article_A_arm": "S3-Surgical",
+    "article_B_arm": "S3-Prose"
+  },
+  {
+    "topic_id": "MH_26",
+    "article_A_arm": "S3-Surgical",
+    "article_B_arm": "S3-Prose"
+  },
+  {
+    "topic_id": "L_W01",
+    "article_A_arm": "S3-Surgical",
+    "article_B_arm": "S3-Prose"
+  },
+  {
+    "topic_id": "H_B11",
+    "article_A_arm": "S3-Surgical",
+    "article_B_arm": "S3-Prose"
+  },
+  {
+    "topic_id": "MH_17",
+    "article_A_arm": "S3-Prose",
+    "article_B_arm": "S3-Surgical"
+  },
+  {
+    "topic_id": "L_B08",
+    "article_A_arm": "S3-Surgical",
+    "article_B_arm": "S3-Prose"
+  },
+  {
+    "topic_id": "H_S15",
+    "article_A_arm": "S3-Surgical",
+    "article_B_arm": "S3-Prose"
+  },
+  {
+    "topic_id": "MH_23",
+    "article_A_arm": "S3-Surgical",
+    "article_B_arm": "S3-Prose"
+  },
+  {
+    "topic_id": "L_B09",
+    "article_A_arm": "S3-Surgical",
+    "article_B_arm": "S3-Prose"
+  },
+  {
+    "topic_id": "H_B06",
+    "article_A_arm": "S3-Surgical",
+    "article_B_arm": "S3-Prose"
+  },
+  {
+    "topic_id": "H_W04",
+    "article_A_arm": "S3-Surgical",
+    "article_B_arm": "S3-Prose"
+  },
+  {
+    "topic_id": "L_W05",
+    "article_A_arm": "S3-Surgical",
+    "article_B_arm": "S3-Prose"
+  },
+  {
+    "topic_id": "H_K18",
+    "article_A_arm": "S3-Surgical",
+    "article_B_arm": "S3-Prose"
+  },
+  {
+    "topic_id": "H_W14",
+    "article_A_arm": "S3-Surgical",
+    "article_B_arm": "S3-Prose"
+  },
+  {
+    "topic_id": "H_S12",
+    "article_A_arm": "S3-Prose",
+    "article_B_arm": "S3-Surgical"
+  },
+  {
+    "topic_id": "H_S24",
+    "article_A_arm": "S3-Surgical",
+    "article_B_arm": "S3-Prose"
+  },
+  {
+    "topic_id": "H_W06",
+    "article_A_arm": "S3-Surgical",
+    "article_B_arm": "S3-Prose"
+  },
+  {
+    "topic_id": "H_W22",
+    "article_A_arm": "S3-Prose",
+    "article_B_arm": "S3-Surgical"
+  },
+  {
+    "topic_id": "MH_30",
+    "article_A_arm": "S3-Prose",
+    "article_B_arm": "S3-Surgical"
+  },
+  {
+    "topic_id": "H_K12",
+    "article_A_arm": "S3-Surgical",
+    "article_B_arm": "S3-Prose"
+  },
+  {
+    "topic_id": "L_W12",
+    "article_A_arm": "S3-Surgical",
+    "article_B_arm": "S3-Prose"
+  },
+  {
+    "topic_id": "L_S01",
+    "article_A_arm": "S3-Prose",
+    "article_B_arm": "S3-Surgical"
+  },
+  {
+    "topic_id": "L_S13",
+    "article_A_arm": "S3-Surgical",
+    "article_B_arm": "S3-Prose"
+  },
+  {
+    "topic_id": "H_W16",
+    "article_A_arm": "S3-Prose",
+    "article_B_arm": "S3-Surgical"
+  }
+]

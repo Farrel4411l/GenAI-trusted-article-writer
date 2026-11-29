@@ -235,6 +235,36 @@ def _split_body_and_refs(draft_text: str) -> Tuple[List[str], str]:
     return paras, footer
 
 
+def validate_footer_urls(draft_text: str, context: str) -> List[Dict[str, Any]]:
+    """Deterministic $0 guard verifying all cited URLs in draft/footer exist in retrieved context."""
+    ctx_urls = {u.rstrip(").,;]\"'") for u in re.findall(r"https?://[^\s\)\]>\"']+", context or "")}
+    if not ctx_urls:
+        return []
+    paras, footer = _split_body_and_refs(draft_text)
+    body_text = "\n\n".join(paras)
+    if len(body_text) < 350 and re.search(r"(?i)tidak\s+(?:terdapat|memiliki|tersedia|ditemukan)\s+informasi", body_text):
+        return []
+    draft_urls = [u.rstrip(").,;]\"'") for u in re.findall(r"https?://[^\s\)\]>\"']+", draft_text or "")]
+    issues: List[Dict[str, Any]] = []
+    seen = set()
+    for idx, u in enumerate(draft_urls):
+        if u not in ctx_urls and u not in seen:
+            seen.add(u)
+            issues.append({
+                "claim_id": 900 + idx,
+                "status": "CONTRADICTED",
+                "reason": f"URL sitasi tidak valid / tidak ada di konteks sumber: {u}",
+            })
+    footer_urls = [u.rstrip(").,;]\"'") for u in re.findall(r"https?://[^\s\)\]>\"']+", footer or "")]
+    if not footer_urls:
+        issues.append({
+            "claim_id": 999,
+            "status": "UNSUPPORTED",
+            "reason": "Daftar Sumber Referensi URL tidak ditemukan di bagian akhir artikel.",
+        })
+    return issues
+
+
 def apply_zero_regression_guard(
     pre_draft: str,
     patched_draft: str,
