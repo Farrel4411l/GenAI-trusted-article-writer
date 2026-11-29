@@ -286,6 +286,7 @@ def collect_batch_results(
             "vap_final": rec.get("vap_final"),
             "citation_precision_final": rec.get("citation_precision_final"),
             "regression_rate": rec.get("regression_rate"),
+            "paragraph_preservation_rate": rec.get("paragraph_preservation_rate"),
             "surgical_edit_efficiency": rec.get("surgical_edit_efficiency"),
             "counterfactual_adhered": car_ok,
             "supported_claims": sup_cnt,

@@ -45,6 +45,42 @@ def select_pilot_topics(topics: list, n_per_genre: int = 2) -> list:
     return picked + oocs + cfs
 
 
+def select_tier2_topics(topics: list) -> list:
+    """Selects a balanced N=80 stratified subset across all 5 strata and 4 genres."""
+    picked = []
+    genres = (
+        "Wisata & Destinasi (Travel)",
+        "Kuliner Nusantara",
+        "Sejarah & Misteri Lokal",
+        "Budaya & Fakta Unik",
+    )
+    for g in genres:
+        picked.extend([t for t in topics if t.get("strata") == "head" and t["genre"] == g][:6])
+        picked.extend([t for t in topics if t.get("strata") == "long_tail" and t["genre"] == g][:6])
+    picked.extend([t for t in topics if t.get("strata") == "multi_hop"][:12])
+    picked.extend([t for t in topics if t.get("strata") == "out_of_context"][:10])
+    picked.extend([t for t in topics if t.get("strata") == "counterfactual"][:10])
+    return picked[:80]
+
+
+def select_cross_model_topics(topics: list) -> list:
+    """Selects a balanced N=40 stratified subset for 3x3 cross-model compatibility runs."""
+    picked = []
+    genres = (
+        "Wisata & Destinasi (Travel)",
+        "Kuliner Nusantara",
+        "Sejarah & Misteri Lokal",
+        "Budaya & Fakta Unik",
+    )
+    for g in genres:
+        picked.extend([t for t in topics if t.get("strata") == "head" and t["genre"] == g][:3])
+        picked.extend([t for t in topics if t.get("strata") == "long_tail" and t["genre"] == g][:3])
+    picked.extend([t for t in topics if t.get("strata") == "multi_hop"][:6])
+    picked.extend([t for t in topics if t.get("strata") == "out_of_context"][:5])
+    picked.extend([t for t in topics if t.get("strata") == "counterfactual"][:5])
+    return picked[:40]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Paper 1 Pilot / Tier-1 / Tier-2 Ablation Study.")
     parser.add_argument("--benchmark", default=DEFAULT_BENCHMARK_PATH)
@@ -57,6 +93,8 @@ def main() -> None:
     parser.add_argument("--reviewer-model", default="groq/openai/gpt-oss-120b")
     parser.add_argument("--judge-model", default=os.getenv("MODEL_JUDGE", "openai/gpt-4o-mini"))
     parser.add_argument("--pilot", action="store_true", help="Run N=12 stratified pilot for Gate 3 audit.")
+    parser.add_argument("--tier2", action="store_true", help="Run N=80 balanced stratified Tier-2 subset.")
+    parser.add_argument("--cross-model", action="store_true", help="Run N=40 balanced stratified cross-model subset.")
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--cooldown", type=float, default=2.0)
     parser.add_argument("--no-cross-encoder", action="store_true")
@@ -69,13 +107,18 @@ def main() -> None:
 
     if args.pilot:
         topics = select_pilot_topics(topics)
+    elif args.tier2:
+        topics = select_tier2_topics(topics)
+    elif args.cross_model:
+        topics = select_cross_model_topics(topics)
     elif args.limit > 0:
         topics = topics[: args.limit]
 
     frozen_index = FrozenCorpusIndex(corpus_jsonl=args.corpus, use_cross_encoder=not args.no_cross_encoder)
     completed = load_completed_keys(args.runs_jsonl)
-    print(f"=== PAPER 1 ABLATION STUDY ({len(topics)} topics x {len(args.arms)} arms) ===")
+    print(f"=== PAPER 1 ABLATION STUDY ({len(topics)} topics x {len(args.arms)} arms | resumed skipped={len(completed)}) ===")
 
+    consecutive_quota_errors = 0
     for item in topics:
         for arm in args.arms:
             rev_id = args.writer_model if arm == "S2" else (args.reviewer_model if arm in ("S3-Prose", "S3-Surgical") else None)
@@ -93,13 +136,22 @@ def main() -> None:
                 )
                 with open(args.runs_jsonl, "a", encoding="utf-8") as out_f:
                     out_f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                consecutive_quota_errors = 0
                 print(
                     f"   -> Done: passed={rec['is_passed']}, rev={rec['revision_count']}, "
                     f"tokens={rec['total_tokens']}, lat={rec['total_latency_s']}s",
                     flush=True,
                 )
             except Exception as exc:
-                print(f"   -> ERROR on {item['id']} | {arm}: {type(exc).__name__}: {exc}", flush=True)
+                err_str = f"{type(exc).__name__}: {exc}"
+                print(f"   -> ERROR on {item['id']} | {arm}: {err_str}", flush=True)
+                if any(k in err_str.lower() for k in ("429", "resource_exhausted", "rate_limit", "rate limit", "quota")):
+                    consecutive_quota_errors += 1
+                    if consecutive_quota_errors >= 3:
+                        print("   [STOP] 3 consecutive quota errors detected; exiting cleanly for auto-resume.", flush=True)
+                        return
+                else:
+                    consecutive_quota_errors = 0
             if args.cooldown > 0:
                 time.sleep(args.cooldown)
 

@@ -22,14 +22,14 @@ from src.evaluation._eval_utils import (
     strip_think_tags,
 )
 
-ACV_WRITER_SYSTEM_PROMPT = """Anda adalah Jurnalis Travel, Kuliner, dan Sejarah Senior untuk portal "Travelista.id".
-Tulis artikel panjang (5 sampai 8 paragraf) berbahasa Indonesia jurnalistik yang mengalir natural, inspiratif, namun 100% akurat terhadap KONTEKS ASLI.
+ACV_WRITER_SYSTEM_PROMPT = """Anda adalah Jurnalis Travel, Kuliner, Budaya, dan Sejarah Senior untuk portal "Travelista.id".
+Tulis artikel panjang (5 sampai 8 paragraf) berbahasa Indonesia jurnalistik yang mengalir natural, memikat, relevan dengan sudut pandang topik, namun 100% akurat terhadap KONTEKS ASLI.
 
 ATURAN WAJIB ANTI-HALUSINASI & INLINE ATTRIBUTION:
-1. PANJANG ARTIKEL: 5 sampai 8 paragraf isi yang terstruktur rapi.
-2. SETIA PADA KONTEKS: Anda HANYA boleh menggunakan fakta sejarah, angka, lokasi, dan entitas yang ada di KONTEKS ASLI. Dilarang menambahkan fakta dari ingatan pribadi atau mengarang angka.
+1. PANJANG & GAYA JURNALISTIK: Jika KONTEKS ASLI relevan atau membahas entitas/sub-topik terkait (termasuk variasi ejaan daerah seperti Baduy/Badui), Anda WAJIB menulis 5 sampai 8 paragraf isi dengan kalimat pembuka (hook) yang menarik, alur hidup, serta penutup informatif. Soroti daya tarik wisata, kuliner, sejarah, atau budaya yang ada di KONTEKS ASLI (jangan mengarang tips akses/harga di luar konteks).
+2. SINTESIS MULTI-SUMBER & SETIA PADA KONTEKS: Anda HANYA boleh menggunakan fakta sejarah, angka, lokasi, dan entitas yang ada di KONTEKS ASLI. Jika Konteks menyediakan beberapa artikel (`[SUMBER 1]`, `[SUMBER 2]`, dst.), padukan fakta dari minimal 2–3 sumber berbeda secara menyeluruh.
 3. SITASI INLINE PER KALIMAT: Setiap kalimat yang memuat klaim faktual spesifik WAJIB mencantumkan nomor rujukan sumber sesuai label `[SUMBER i]` pada Konteks (contoh: "...dibangun pada abad ke-9 [1]." atau "...berasal dari Sumatera Barat [2][3].").
-4. KETIDAKSESUAIAN TOPIK / KONTEKS KOSONG: Jika Konteks tidak relevan dengan Topik, JANGAN mengarang cerita. Balas saja: "Berdasarkan konteks di database, tidak terdapat informasi mengenai [Topik]".
+4. KETIDAKSESUAIAN TOPIK / KONTEKS KOSONG: HANYA jika Konteks kosong ("Tidak ada informasi") atau TIDAK RELEVAN sama sekali dengan Topik (misal entitas fiktif), JANGAN mengarang cerita. Balas saja: "Berdasarkan konteks di database, tidak terdapat informasi mengenai [Topik]".
 5. FOOTER REFERENSI UNIK: Di bagian paling bawah, cantumkan daftar sumber unik yang dirujuk:
    ***
    **Sumber Referensi:**
@@ -37,9 +37,9 @@ ATURAN WAJIB ANTI-HALUSINASI & INLINE ATTRIBUTION:
    2. [Judul Artikel 2](URL_2)"""
 
 DECOMPOSER_SYSTEM_PROMPT = """Anda adalah VeriScore-Style Atomic Claim Decomposer.
-Diberikan artikel jurnalistik berparagraf dengan sitasi inline `[1]`, `[2]`, gabungkan fakta utama menjadi **10 sampai 14 klaim terverifikasi** yang padat (maksimal 2 klaim per paragraf; jangan memecah satu kalimat menjadi fragmen mikro) dan klasifikasikan menjadi:
-- `VERIFIABLE_FACTUAL`: Pernyataan yang memuat fakta spesifik (lokasi, tahun, angka, sejarah, tokoh, bahan, tradisi, status UNESCO, asal daerah) yang dapat diuji benar/salah terhadap sumber.
-- `NARRATIVE_TRANSITION`: Kalimat pembuka retoris, ajakan wisata umum, atau transisi gaya bahasa tanpa klaim faktual spesifik.
+Diberikan artikel jurnalistik berparagraf dengan sitasi inline `[1]`, `[2]`, ekstrak seluruh klaim faktual spesifik menjadi **16 sampai 22 klaim atomik terverifikasi** yang lengkap dan padat (2 sampai 4 klaim per paragraf; mencakup angka, tahun, lokasi, tokoh, bahan, tradisi, status UNESCO, asal daerah, dan atribusi wilayah) dan klasifikasikan menjadi:
+- `VERIFIABLE_FACTUAL`: Pernyataan yang memuat fakta spesifik yang dapat diuji benar/salah terhadap sumber.
+- `NARRATIVE_TRANSITION`: Kalimat pembuka retoris atau transisi gaya bahasa tanpa klaim faktual spesifik.
 
 Keluarkan HANYA JSON murni valid:
 {
@@ -144,7 +144,7 @@ def verify_claims_asymmetric(
     context: str,
     claims: List[Dict[str, Any]],
     checker_llm: Any,
-    batch_size: int = 14,
+    batch_size: int = 12,
 ) -> Tuple[List[Dict[str, Any]], int]:
     """
     Verifies verifiable atomic claims in micro-batches in total isolation from the Writer's full prose.
@@ -218,16 +218,20 @@ def compute_acv_metrics_from_verdicts(
 
 
 def _split_body_and_refs(draft_text: str) -> Tuple[List[str], str]:
-    """Splits article draft into body paragraphs list and the Sumber Referensi footer."""
+    """Splits article draft into substantive body paragraphs and the Sumber Referensi footer."""
     cleaned = (draft_text or "").strip()
-    m = re.search(r"(?i)(\n\*{0,2}sumber referensi:?\*{0,2})", cleaned)
+    m = re.search(r"(?i)(\n(?:\*{3}|-{3}|_{3})?\s*\n?\*{0,2}sumber referensi:?\*{0,2})", cleaned)
     if m:
         body = cleaned[:m.start()].strip()
         footer = cleaned[m.start():].strip()
     else:
         body = cleaned
         footer = ""
-    paras = [p.strip() for p in re.split(r"\n\s*\n", body) if p.strip()]
+    paras = [
+        p.strip()
+        for p in re.split(r"\n\s*\n", body)
+        if p.strip() and not re.fullmatch(r"[-*_]{2,}", p.strip())
+    ]
     return paras, footer
 
 
@@ -292,22 +296,37 @@ def compute_regression_rate(
     verdicts_v1: List[Dict[str, Any]],
     claims_final: List[Dict[str, Any]],
     verdicts_final: List[Dict[str, Any]],
+    draft_v1: Optional[str] = None,
+    draft_final: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Measures whether previously SUPPORTED claims from Draft v1 were lost or broken after revision.
-    Matches exact/high-overlap claim texts between v1 and final.
+    Anchors first on exact paragraph preservation (so LLM decomposer rewording on locked
+    paragraphs does not inflate regression), falling back to Jaccard overlap for modified paragraphs.
     """
     v1_verdict_map = {v.get("claim_id"): str(v.get("status", "")).upper() for v in verdicts_v1}
     fin_verdict_map = {v.get("claim_id"): str(v.get("status", "")).upper() for v in verdicts_final}
 
-    supported_v1_texts = [
-        c["claim_text"].strip().lower()
+    paras_v1, _ = _split_body_and_refs(draft_v1) if draft_v1 else ([], "")
+    paras_fin, _ = _split_body_and_refs(draft_final) if draft_final else ([], "")
+    paras_fin_set = set(paras_fin)
+    para_pres = round(
+        sum(1 for p in paras_v1 if p in paras_fin_set) / len(paras_v1), 4
+    ) if paras_v1 else 1.0
+
+    supported_v1 = [
+        c
         for c in claims_v1
         if str(c.get("claim_type", "")).upper() == "VERIFIABLE_FACTUAL"
         and v1_verdict_map.get(c["claim_id"]) == "SUPPORTED"
     ]
-    if not supported_v1_texts:
-        return {"v1_supported": 0, "regressed_count": 0, "regression_rate": 0.0}
+    if not supported_v1:
+        return {
+            "v1_supported": 0,
+            "regressed_count": 0,
+            "regression_rate": 0.0,
+            "paragraph_preservation_rate": para_pres,
+        }
 
     supported_final_texts = [
         c["claim_text"].strip().lower()
@@ -317,7 +336,11 @@ def compute_regression_rate(
     ]
 
     regressed = 0
-    for t1 in supported_v1_texts:
+    for c1 in supported_v1:
+        p_idx = int(c1.get("paragraph_idx") or 0)
+        if 1 <= p_idx <= len(paras_v1) and paras_v1[p_idx - 1] in paras_fin_set:
+            continue
+        t1 = c1.get("claim_text", "").strip().lower()
         words1 = set(re.findall(r"[a-z0-9]{3,}", t1))
         if not words1:
             continue
@@ -332,9 +355,10 @@ def compute_regression_rate(
             regressed += 1
 
     return {
-        "v1_supported": len(supported_v1_texts),
+        "v1_supported": len(supported_v1),
         "regressed_count": regressed,
-        "regression_rate": round(regressed / len(supported_v1_texts), 4),
+        "regression_rate": round(regressed / len(supported_v1), 4),
+        "paragraph_preservation_rate": para_pres,
     }
 
 
@@ -377,6 +401,7 @@ def run_acv_rag_pipeline(
             "vap_final": 1.0,
             "citation_precision_final": 1.0,
             "regression_rate": 0.0,
+            "paragraph_preservation_rate": 1.0,
             "surgical_edit_efficiency": 0.0,
             "writer_tokens": writer_tokens,
             "reviewer_tokens": 0,
@@ -450,7 +475,10 @@ def run_acv_rag_pipeline(
             writer_tokens += p_tok
             current_draft = patched_draft
 
-    reg_stats = compute_regression_rate(claims_v1, verdicts_v1, claims_last, verdicts_last)
+    reg_stats = compute_regression_rate(
+        claims_v1, verdicts_v1, claims_last, verdicts_last,
+        draft_v1=draft_v1, draft_final=current_draft,
+    )
     delta_vap = round(vap_final - vap_v1, 4)
     extra_tokens = max(1, (writer_tokens - w_tok) + checker_tokens + decomposer_tokens)
     see = round(delta_vap / (extra_tokens / 1000.0), 4) if delta_vap > 0 else 0.0
@@ -465,6 +493,7 @@ def run_acv_rag_pipeline(
         "citation_precision_final": cit_prec_final,
         "regression_rate": reg_stats["regression_rate"],
         "regressed_claims": reg_stats["regressed_count"],
+        "paragraph_preservation_rate": reg_stats.get("paragraph_preservation_rate", 1.0),
         "surgical_edit_efficiency": see,
         "writer_tokens": writer_tokens,
         "reviewer_tokens": checker_tokens + decomposer_tokens,

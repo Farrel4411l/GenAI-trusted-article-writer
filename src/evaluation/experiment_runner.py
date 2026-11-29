@@ -231,6 +231,7 @@ def run_single_arm(
             "citation_precision_final": acv_res.get("citation_precision_final"),
             "regression_rate": acv_res.get("regression_rate"),
             "regressed_claims": acv_res.get("regressed_claims"),
+            "paragraph_preservation_rate": acv_res.get("paragraph_preservation_rate"),
             "surgical_edit_efficiency": acv_res.get("surgical_edit_efficiency"),
         }
 

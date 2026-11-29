@@ -38,6 +38,7 @@ from src.evaluation._eval_utils import (
     build_strict_llm,
     extract_text_content,
     extract_total_tokens,
+    invoke_with_backoff,
     strip_think_tags,
 )
 
@@ -90,7 +91,7 @@ def inject_hallucination(
         f"DRAF BERSIH:\n{clean_draft}"
     )
     if injector_llm is not None:
-        resp = injector_llm.invoke([
+        resp = invoke_with_backoff(injector_llm, [
             SystemMessage(content=INJECTOR_SYSTEM_PROMPT),
             HumanMessage(content=user_msg),
         ])
@@ -126,7 +127,7 @@ def run_reviewer_check(
 ) -> Tuple[bool, str, int]:
     """Runs Agent Reviewer deterministically (temperature=0.0)."""
     user_content = f"TOPIK:\n{topic}\n\nKONTEKS ASLI (Kebenaran):\n{context}\n\nDRAF ARTIKEL:\n{draft}"
-    resp = reviewer_llm.invoke([
+    resp = invoke_with_backoff(reviewer_llm, [
         SystemMessage(content=REVIEWER_SYSTEM_PROMPT),
         HumanMessage(content=user_content),
     ])
