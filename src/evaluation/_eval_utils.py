@@ -72,6 +72,23 @@ def build_strict_llm(
             kwargs["max_completion_tokens"] = max_tokens
         return ChatOpenAI(**kwargs)
 
+    if prov == "openrouter":
+        or_key = os.getenv("OPENROUTER_RESEARCH_API_KEY") or os.getenv("OPENROUTER_API_KEY")
+        kwargs_or: Dict[str, Any] = {
+            "model": model_name,
+            "temperature": 0.0 if temperature is None else temperature,
+            "api_key": or_key,
+            "base_url": "https://openrouter.ai/api/v1",
+            "timeout": timeout,
+            "max_tokens": max_tokens if max_tokens is not None else 4096,
+        }
+        m_low = model_name.lower()
+        if "qwen3.8" in m_low or "qwen3.7" in m_low:
+            kwargs_or["extra_body"] = {"reasoning": {"enabled": False}}
+        elif "gpt-oss" in m_low:
+            kwargs_or["extra_body"] = {"reasoning": {"effort": "low"}}
+        return ChatOpenAI(**kwargs_or)
+
     if prov == "gemini":
         from langchain_google_genai import ChatGoogleGenerativeAI
         kwargs_gm: Dict[str, Any] = {
