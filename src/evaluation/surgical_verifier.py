@@ -144,7 +144,7 @@ def verify_claims_asymmetric(
     context: str,
     claims: List[Dict[str, Any]],
     checker_llm: Any,
-    batch_size: int = 12,
+    batch_size: int = 24,
 ) -> Tuple[List[Dict[str, Any]], int]:
     """
     Verifies verifiable atomic claims in micro-batches in total isolation from the Writer's full prose.
@@ -419,16 +419,61 @@ def run_acv_rag_pipeline(
     is_passed = False
     revision_count = 0
 
+    locked_cache: Dict[str, Tuple[List[Dict[str, Any]], Dict[Any, Dict[str, Any]]]] = {}
+
     for attempt in range(1, max_retries + 1):
         revision_count = attempt
         if attempt > 1:
-            time.sleep(1.5)
-        print(f"   [ACV-RAG] Iterasi {attempt}/{max_retries}: Decomposing claims...", flush=True)
-        claims, d_tok = decompose_claims(current_draft, decomp_llm)
-        decomposer_tokens += d_tok
-        print(f"   [ACV-RAG] Iterasi {attempt}/{max_retries}: Verifying {len(claims)} claims asymmetrically...", flush=True)
-        verdicts, c_tok = verify_claims_asymmetric(topic, context, claims, checker_llm)
-        checker_tokens += c_tok
+            time.sleep(1.0)
+        cur_paras, _ = _split_body_and_refs(current_draft)
+        preserved_pairs = [(pi, pt) for pi, pt in enumerate(cur_paras, start=1) if pt in locked_cache]
+        modified_pairs = [(pi, pt) for pi, pt in enumerate(cur_paras, start=1) if pt not in locked_cache]
+
+        if attempt == 1 or not preserved_pairs or not modified_pairs:
+            print(f"   [ACV-RAG] Iterasi {attempt}/{max_retries}: Decomposing claims...", flush=True)
+            claims, d_tok = decompose_claims(current_draft, decomp_llm)
+            decomposer_tokens += d_tok
+            print(f"   [ACV-RAG] Iterasi {attempt}/{max_retries}: Verifying {len(claims)} claims asymmetrically...", flush=True)
+            verdicts, c_tok = verify_claims_asymmetric(topic, context, claims, checker_llm)
+            checker_tokens += c_tok
+        else:
+            # Reuse verified claims & verdicts for byte-identical locked paragraphs; verify only patched paragraphs
+            claims = []
+            verdicts = []
+            next_cid = 1
+            for pi, pt in preserved_pairs:
+                cached_cs, cached_vs = locked_cache[pt]
+                for c in cached_cs:
+                    c_copy = dict(c)
+                    old_cid = c_copy["claim_id"]
+                    c_copy["claim_id"] = next_cid
+                    c_copy["paragraph_idx"] = pi
+                    claims.append(c_copy)
+                    if old_cid in cached_vs:
+                        v_copy = dict(cached_vs[old_cid])
+                        v_copy["claim_id"] = next_cid
+                        verdicts.append(v_copy)
+                    next_cid += 1
+
+            mod_text = "\n\n".join(pt for _, pt in modified_pairs)
+            print(f"   [ACV-RAG] Iterasi {attempt}/{max_retries}: Decomposing {len(modified_pairs)} patched para(s)...", flush=True)
+            mod_claims, d_tok = decompose_claims(mod_text, decomp_llm)
+            decomposer_tokens += d_tok
+            mod_mapped: List[Dict[str, Any]] = []
+            for mc in mod_claims:
+                mc_copy = dict(mc)
+                raw_local_idx = int(mc_copy.get("paragraph_idx") or 1)
+                real_pi = modified_pairs[min(max(1, raw_local_idx), len(modified_pairs)) - 1][0]
+                mc_copy["claim_id"] = next_cid
+                mc_copy["paragraph_idx"] = real_pi
+                mod_mapped.append(mc_copy)
+                claims.append(mc_copy)
+                next_cid += 1
+            print(f"   [ACV-RAG] Iterasi {attempt}/{max_retries}: Verifying {len(mod_mapped)} patched claims asymmetrically...", flush=True)
+            mod_verdicts, c_tok = verify_claims_asymmetric(topic, context, mod_mapped, checker_llm)
+            checker_tokens += c_tok
+            verdicts.extend(mod_verdicts)
+
         metrics = compute_acv_metrics_from_verdicts(claims, verdicts)
 
         if attempt == 1:
@@ -468,6 +513,17 @@ def run_acv_rag_pipeline(
             }
             all_para_idxs = {int(c.get("paragraph_idx", 0)) for c in claims if c.get("paragraph_idx")}
             locked_para_idxs = all_para_idxs - failed_para_idxs
+
+            verdict_by_cid = {v.get("claim_id"): v for v in verdicts if "claim_id" in v}
+            locked_cache = {}
+            for pi in locked_para_idxs:
+                if 1 <= pi <= len(cur_paras):
+                    pt = cur_paras[pi - 1]
+                    p_claims = [c for c in claims if int(c.get("paragraph_idx") or 0) == pi]
+                    p_verdicts = {c["claim_id"]: verdict_by_cid[c["claim_id"]] for c in p_claims if c["claim_id"] in verdict_by_cid}
+                    if p_claims:
+                        locked_cache[pt] = (p_claims, p_verdicts)
+
             print(f"   [ACV-RAG] Patching {len(failed)} failed claims (locked paras={sorted(locked_para_idxs)})...", flush=True)
             patched_draft, p_tok = surgical_patch_draft(
                 topic, context, current_draft, failed, writer_llm, locked_para_idxs=locked_para_idxs
