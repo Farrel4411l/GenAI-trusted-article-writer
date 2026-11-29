@@ -215,17 +215,13 @@ class FrozenCorpusIndex:
                 if len(p.strip()) >= 3
             ] or [topic]
 
-            cand_idxs: List[int] = []
-            seen = set()
+            rrf_scores: Dict[int, float] = {}
             for sq in subqueries:
-                for idx, _ in self.dense_search(sq, top_k=12):
-                    if idx not in seen:
-                        seen.add(idx)
-                        cand_idxs.append(idx)
-                for idx, _ in self.bm25_search(sq, top_k=8):
-                    if idx not in seen:
-                        seen.add(idx)
-                        cand_idxs.append(idx)
+                for rank, (idx, _) in enumerate(self.dense_search(sq, top_k=15), start=1):
+                    rrf_scores[idx] = rrf_scores.get(idx, 0.0) + 1.0 / (60 + rank)
+                for rank, (idx, _) in enumerate(self.bm25_search(sq, top_k=15), start=1):
+                    rrf_scores[idx] = rrf_scores.get(idx, 0.0) + 1.0 / (60 + rank)
+            cand_idxs = sorted(rrf_scores.keys(), key=lambda i: rrf_scores[i], reverse=True)[:35]
             cands = [self.global_chunks[i] for i in cand_idxs]
 
         if not cands:
@@ -237,7 +233,7 @@ class FrozenCorpusIndex:
             t = ch.get("title", "Tanpa Judul")
             grouped.setdefault(t, []).append(ch)
 
-        source_items = list(grouped.items())[:8]
+        source_items = list(grouped.items())[:10]
         summary_lines = []
         for i, (title, chs) in enumerate(source_items, start=1):
             snippet = chs[0]["text"].strip().replace("\n", " ")[:450]

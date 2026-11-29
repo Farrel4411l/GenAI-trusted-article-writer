@@ -99,6 +99,7 @@ def main() -> None:
     parser.add_argument("--cooldown", type=float, default=2.0)
     parser.add_argument("--no-cross-encoder", action="store_true")
     parser.add_argument("--skip-eval", action="store_true", help="Only generate drafts; score later via OpenAI Batch API + NLI.")
+    parser.add_argument("--resume-normalize-model", action="store_true", help="Treat gemini/X and openrouter/google/X as same base model on resume.")
     args = parser.parse_args()
 
     os.makedirs(os.path.dirname(args.runs_jsonl), exist_ok=True)
@@ -116,6 +117,10 @@ def main() -> None:
 
     frozen_index = FrozenCorpusIndex(corpus_jsonl=args.corpus, use_cross_encoder=not args.no_cross_encoder)
     completed = load_completed_keys(args.runs_jsonl)
+    completed_norm = {
+        (tid, arm, wm.split("/")[-1], rm.split("/")[-1])
+        for (tid, arm, wm, rm) in completed
+    }
     print(f"=== PAPER 1 ABLATION STUDY ({len(topics)} topics x {len(args.arms)} arms | resumed skipped={len(completed)}) ===")
 
     consecutive_quota_errors = 0
@@ -123,7 +128,8 @@ def main() -> None:
         for arm in args.arms:
             rev_id = args.writer_model if arm == "S2" else (args.reviewer_model if arm in ("S3-Prose", "S3-Surgical") else None)
             key = (str(item["id"]), arm, args.writer_model, str(rev_id))
-            if key in completed:
+            norm_key = (str(item["id"]), arm, args.writer_model.split("/")[-1], str(rev_id).split("/")[-1])
+            if key in completed or (args.resume_normalize_model and norm_key in completed_norm):
                 continue
             print(f"[Run] {item['id']} ({item['strata']}) | {arm} | {item['topic']}", flush=True)
             try:

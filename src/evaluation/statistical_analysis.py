@@ -13,7 +13,7 @@ import json
 import os
 import random
 import sys
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 import pandas as pd
 import psycopg2
@@ -143,37 +143,73 @@ def analyze_production_supabase(out_dir: str = RESULTS_DIR) -> None:
     print(f"Exported production longitudinal stats -> {csv_path} & {md_path}")
 
 
+def bootstrap_ci(values: List[float], n_boot: int = 10000, alpha: float = 0.05, seed: int = 42) -> Tuple[float, float]:
+    """Computes non-parametric percentile 95% bootstrap confidence interval."""
+    if not values:
+        return (0.0, 0.0)
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    arr = np.asarray(values, dtype=float)
+    means = rng.choice(arr, size=(n_boot, len(arr)), replace=True).mean(axis=1)
+    lo = float(np.percentile(means, 100 * (alpha / 2.0)))
+    hi = float(np.percentile(means, 100 * (1.0 - alpha / 2.0)))
+    return (round(lo, 4), round(hi, 4))
+
+
 def analyze_ablation_statistics(
     eval_csv: str = os.path.join(RESULTS_DIR, "evaluated_metrics.csv"),
     out_json: str = os.path.join(RESULTS_DIR, "ablation_statistical_tests.json"),
 ) -> None:
-    """Computes descriptive stats, Friedman test, Holm-corrected Wilcoxon/t-test, and Cliff's delta."""
+    """Computes descriptive stats, Bootstrap 95% CI, Friedman test, Holm-corrected Wilcoxon/t-test, and Cliff's delta."""
     if not os.path.isfile(eval_csv):
         raise FileNotFoundError(f"Evaluated CSV tidak ditemukan: {eval_csv}")
 
     df = pd.read_csv(eval_csv)
     in_dom = df[df["split"] == "in_domain"].copy()
-    arms = sorted(in_dom["system_arm"].unique())
+    arms = sorted(df["system_arm"].unique())
 
     desc = (
-        in_dom.groupby("system_arm")[
+        df.groupby("system_arm")[
             ["faithfulness_v1", "faithfulness_final", "correction_efficacy_delta", "answer_relevance", "total_tokens", "total_latency_s"]
         ]
         .agg(["count", "mean", "std", "median"])
         .round(4)
     )
-    print("\n=== DESCRIPTIVE STATISTICS (IN-DOMAIN) ===")
+    print("\n=== DESCRIPTIVE STATISTICS (ALL SPLITS) ===")
     print(desc)
 
     proposed_arm = "S3-Surgical" if "S3-Surgical" in arms else ("S3-Prose" if "S3-Prose" in arms else "S3")
     report: Dict[str, Any] = {
+        "total_rows": int(len(df)),
         "in_domain_rows": int(len(in_dom)),
         "arms_present": arms,
         "proposed_arm": proposed_arm,
+        "arm_summary_with_ci": {},
         "pairwise_comparisons": {},
     }
 
-    piv_faith = in_dom.pivot_table(index="topic_id", columns="system_arm", values="faithfulness_final", aggfunc="first").dropna()
+    for arm in arms:
+        sub_all = df[df["system_arm"] == arm]
+        sub_cf = sub_all[sub_all["split"] == "counterfactual"]
+        sub_ooc = sub_all[sub_all["split"] == "out_of_context"]
+        f_vals = sub_all["faithfulness_final"].dropna().tolist()
+        r_vals = sub_all["answer_relevance"].dropna().tolist()
+        report["arm_summary_with_ci"][arm] = {
+            "n": int(len(sub_all)),
+            "faithfulness_final_mean": round(float(sub_all["faithfulness_final"].mean()), 4),
+            "faithfulness_final_ci95": list(bootstrap_ci(f_vals)),
+            "faithfulness_v1_mean": round(float(sub_all["faithfulness_v1"].mean()), 4),
+            "correction_delta_mean": round(float(sub_all["correction_efficacy_delta"].mean()), 4),
+            "answer_relevance_mean": round(float(sub_all["answer_relevance"].mean()), 4),
+            "answer_relevance_ci95": list(bootstrap_ci(r_vals)),
+            "car_rate": round(float(sub_cf["counterfactual_adhered"].mean()), 4) if not sub_cf.empty else None,
+            "ooc_refusal_rate": round(float(sub_ooc["honest_refusal"].mean()), 4) if not sub_ooc.empty else None,
+            "mean_tokens": round(float(sub_all["total_tokens"].mean()), 1),
+            "mean_latency_s": round(float(sub_all["total_latency_s"].mean()), 2),
+        }
+
+    piv_faith = df.pivot_table(index="topic_id", columns="system_arm", values="faithfulness_final", aggfunc="first").dropna()
     if len(piv_faith.columns) >= 3 and len(piv_faith) >= 3:
         stat_f, p_f = stats.friedmanchisquare(*[piv_faith[col].values for col in piv_faith.columns])
         report["friedman_faithfulness"] = {"statistic": round(float(stat_f), 4), "p_value": round(float(p_f), 6), "n_topics": int(len(piv_faith))}
@@ -342,26 +378,94 @@ def compute_human_irr(
         print(f"{arm} Mean Factual Score: {sum(sc)/len(sc):.4f} (n={len(sc)})")
 
 
+def generate_task_a_claim_sheet(
+    batch_out_jsonl: str = os.path.join(RESULTS_DIR, "openai_batch_outputs.jsonl"),
+    runs_jsonl: str = os.path.join(RESULTS_DIR, "ablation_runs.jsonl"),
+    out_csv: str = os.path.join(RESULTS_DIR, "human_eval_taskA_claims.csv"),
+    sample_n: int = 240,
+    seed: int = 42,
+) -> None:
+    """Builds 240 stratified claim-vs-context micro-annotation rows for campus raters & Dospem Task A."""
+    if not os.path.isfile(batch_out_jsonl) or not os.path.isfile(runs_jsonl):
+        print(f"Skipping Task A claim sheet (missing {batch_out_jsonl} or {runs_jsonl})")
+        return
+
+    with open(runs_jsonl, "r", encoding="utf-8") as rf:
+        runs = [json.loads(l) for l in rf if l.strip()]
+
+    claims_pool: List[Dict[str, Any]] = []
+    with open(batch_out_jsonl, "r", encoding="utf-8") as bf:
+        for line in bf:
+            if not line.strip():
+                continue
+            item = json.loads(line)
+            cid = item.get("custom_id", "")
+            if not cid.startswith("faith_final|"):
+                continue
+            row_idx = int(cid.split("|", 1)[1])
+            if row_idx >= len(runs):
+                continue
+            rec = runs[row_idx]
+            msg = (((item.get("response") or {}).get("body") or {}).get("choices") or [{}])[0].get("message", {}).get("content", "")
+            import re
+            m = re.search(r"\{.*\}", msg or "", flags=re.DOTALL)
+            if not m:
+                continue
+            try:
+                parsed = json.loads(m.group(0))
+            except Exception:
+                continue
+            for cl in parsed.get("claims") or []:
+                c_txt = str(cl.get("claim", "")).strip()
+                if len(c_txt) < 20:
+                    continue
+                claims_pool.append({
+                    "topic_id": rec["topic_id"],
+                    "genre": rec["genre"],
+                    "strata": rec.get("strata", "head"),
+                    "system_arm": rec["system_arm"],
+                    "claim_text": c_txt,
+                    "judge_supported": bool(cl.get("supported")),
+                    "retrieved_context": rec.get("retrieved_context", "")[:3500],
+                    "rater1_label_SUPPORTED_UNSUPPORTED_CONTRADICTED_OVERGEN": "",
+                    "rater2_label_SUPPORTED_UNSUPPORTED_CONTRADICTED_OVERGEN": "",
+                    "dospem_adjudication": "",
+                })
+
+    random.seed(seed)
+    random.shuffle(claims_pool)
+    picked = claims_pool[:sample_n]
+    pd.DataFrame(picked).to_csv(out_csv, index=False)
+    print(f"Generated Task A claim-level human annotation sheet ({len(picked)} claims) -> {out_csv}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Paper 1 Statistical & Longitudinal Data Analyzer.")
     parser.add_argument("--production", action="store_true")
     parser.add_argument("--ablation", action="store_true")
     parser.add_argument("--human-template", action="store_true")
+    parser.add_argument("--human-task-a", action="store_true")
     parser.add_argument("--human-irr", action="store_true")
+    parser.add_argument("--eval-csv", default=os.path.join(RESULTS_DIR, "evaluated_metrics.csv"))
+    parser.add_argument("--out-json", default=os.path.join(RESULTS_DIR, "ablation_statistical_tests.json"))
+    parser.add_argument("--runs-jsonl", default=os.path.join(RESULTS_DIR, "ablation_runs.jsonl"))
+    parser.add_argument("--batch-out", default=os.path.join(RESULTS_DIR, "openai_batch_outputs.jsonl"))
     parser.add_argument("--arm-left", default="S3-Prose")
     parser.add_argument("--arm-right", default="S3-Surgical")
     args = parser.parse_args()
 
-    if not any([args.production, args.ablation, args.human_template, args.human_irr]):
+    if not any([args.production, args.ablation, args.human_template, args.human_task_a, args.human_irr]):
         parser.print_help()
         return
 
     if args.production:
         analyze_production_supabase()
     if args.ablation:
-        analyze_ablation_statistics()
+        analyze_ablation_statistics(eval_csv=args.eval_csv, out_json=args.out_json)
     if args.human_template:
-        generate_blind_human_eval_sheet(arm_left=args.arm_left, arm_right=args.arm_right)
+        generate_blind_human_eval_sheet(runs_jsonl=args.runs_jsonl, arm_left=args.arm_left, arm_right=args.arm_right)
+    if args.human_task_a:
+        generate_task_a_claim_sheet(batch_out_jsonl=args.batch_out, runs_jsonl=args.runs_jsonl)
     if args.human_irr:
         compute_human_irr()
 

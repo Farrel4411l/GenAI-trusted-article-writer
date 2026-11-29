@@ -319,10 +319,16 @@ def main() -> None:
     parser.add_argument("--output", default=DEFAULT_EVAL_CSV)
     parser.add_argument("--model", default="gpt-6-luna")
     parser.add_argument("--max-budget", type=float, default=4.0)
+    parser.add_argument("--no-v1", action="store_true", help="Skip faith_v1 requests (e.g., for cross-model grid).")
     args = parser.parse_args()
 
     if args.prepare:
-        build_batch_requests_jsonl(runs_jsonl=args.runs, out_batch_jsonl=args.requests_jsonl, judge_model=args.model)
+        build_batch_requests_jsonl(
+            runs_jsonl=args.runs,
+            out_batch_jsonl=args.requests_jsonl,
+            judge_model=args.model,
+            include_v1=not args.no_v1,
+        )
     if args.submit:
         submit_batch(requests_jsonl=args.requests_jsonl, max_budget_usd=args.max_budget, model=args.model)
     if args.collect:

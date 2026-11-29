@@ -183,13 +183,38 @@ def compute_confusion_metrics(y_true: List[int], y_pred: List[int]) -> Dict[str,
     }
 
 
+from src.evaluation.surgical_verifier import (
+    compute_acv_metrics_from_verdicts,
+    decompose_claims,
+    verify_claims_asymmetric,
+)
+
+
+def run_acv_checker_on_draft(
+    topic: str,
+    context: str,
+    draft: str,
+    checker_llm: Any,
+    decomp_llm: Any,
+) -> Tuple[bool, str, int]:
+    """Runs ACV-RAG Asymmetric Checker (1 = hallucination caught, 0 = clean/all supported)."""
+    claims, d_tok = decompose_claims(draft, decomp_llm)
+    verdicts, c_tok = verify_claims_asymmetric(topic, context, claims, checker_llm)
+    metrics = compute_acv_metrics_from_verdicts(claims, verdicts)
+    failed = metrics["failed_verdicts"]
+    flagged = len(failed) > 0
+    fb = json.dumps(failed[:3], ensure_ascii=False) if failed else "ALL_SUPPORTED"
+    return flagged, fb, d_tok + c_tok
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run 5-Class Hallucination Injection Confusion Matrix Benchmark.")
     parser.add_argument("--input", default=DEFAULT_RUNS_JSONL)
     parser.add_argument("--out-csv", default=DEFAULT_OUT_CSV)
     parser.add_argument("--out-json", default=DEFAULT_OUT_JSON)
-    parser.add_argument("--reviewer-model", default="groq/openai/gpt-oss-120b")
-    parser.add_argument("--injector-model", default="gemini/gemini-3.5-flash")
+    parser.add_argument("--reviewer-model", default="openrouter/openai/gpt-oss-120b")
+    parser.add_argument("--injector-model", default="openrouter/google/gemini-3.5-flash-lite")
+    parser.add_argument("--mode", default="compare", choices=["reviewer", "acv", "compare"])
     parser.add_argument("--max-samples", type=int, default=100)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
@@ -206,9 +231,10 @@ def main() -> None:
 
     rows: List[Dict[str, Any]] = []
     y_true: List[int] = []
-    y_pred: List[int] = []
+    y_pred_rev: List[int] = []
+    y_pred_acv: List[int] = []
 
-    print(f"=== 5-CLASS HALLUCINATION INJECTION TEST ({len(clean_samples)} clean + {len(clean_samples)} perturbed) ===")
+    print(f"=== 5-CLASS HALLUCINATION INJECTION TEST ({len(clean_samples)} clean + {len(clean_samples)} perturbed | mode={args.mode}) ===")
 
     for idx, sample in enumerate(clean_samples):
         topic = sample["topic"]
@@ -216,53 +242,67 @@ def main() -> None:
         clean_draft = sample["draft_final"]
         h_type = PERTURBATION_TYPES[idx % len(PERTURBATION_TYPES)]
 
-        pred_clean, fb_clean, tok_clean = run_reviewer_check(topic, ctx, clean_draft, reviewer_llm)
-        y_true.append(0)
-        y_pred.append(int(pred_clean))
-        rows.append({
-            "topic_id": sample["topic_id"],
-            "topic": topic,
-            "reviewer_model": args.reviewer_model,
-            "case_type": "clean",
-            "hallucination_category": "none",
-            "ground_truth_hallucinated": 0,
-            "predicted_hallucinated": int(pred_clean),
-            "injected_fact": "",
-            "reviewer_feedback": fb_clean,
-            "reviewer_tokens": tok_clean,
-        })
-
         bad_draft, inj_note = inject_hallucination(clean_draft, ctx, h_type, injector_llm)
-        pred_bad, fb_bad, tok_bad = run_reviewer_check(topic, ctx, bad_draft, reviewer_llm)
-        y_true.append(1)
-        y_pred.append(int(pred_bad))
-        rows.append({
-            "topic_id": sample["topic_id"],
-            "topic": topic,
-            "reviewer_model": args.reviewer_model,
-            "case_type": "perturbed",
-            "hallucination_category": h_type,
-            "ground_truth_hallucinated": 1,
-            "predicted_hallucinated": int(pred_bad),
-            "injected_fact": inj_note,
-            "reviewer_feedback": fb_bad,
-            "reviewer_tokens": tok_bad,
-        })
-        print(f"[{idx + 1}/{len(clean_samples)}] {sample['topic_id']} ({h_type}) -> clean_rej={pred_clean}, bad_caught={pred_bad}")
 
-    summary = compute_confusion_metrics(y_true, y_pred)
-    summary["reviewer_model"] = args.reviewer_model
+        for case_lbl, gt, draft_txt, cat in [
+            ("clean", 0, clean_draft, "none"),
+            ("perturbed", 1, bad_draft, h_type),
+        ]:
+            pred_rev, fb_rev, tok_rev = (False, "", 0)
+            pred_acv, fb_acv, tok_acv = (False, "", 0)
+            if args.mode in ("reviewer", "compare"):
+                pred_rev, fb_rev, tok_rev = run_reviewer_check(topic, ctx, draft_txt, reviewer_llm)
+            if args.mode in ("acv", "compare"):
+                pred_acv, fb_acv, tok_acv = run_acv_checker_on_draft(topic, ctx, draft_txt, reviewer_llm, injector_llm)
+
+            y_true.append(gt)
+            y_pred_rev.append(int(pred_rev))
+            y_pred_acv.append(int(pred_acv))
+            rows.append({
+                "topic_id": sample["topic_id"],
+                "topic": topic,
+                "reviewer_model": args.reviewer_model,
+                "case_type": case_lbl,
+                "hallucination_category": cat,
+                "ground_truth_hallucinated": gt,
+                "predicted_hallucinated": int(pred_rev if args.mode != "acv" else pred_acv),
+                "predicted_reviewer": int(pred_rev),
+                "predicted_acv": int(pred_acv),
+                "injected_fact": "" if gt == 0 else inj_note,
+                "reviewer_feedback": fb_rev[:400],
+                "acv_feedback": fb_acv[:400],
+                "reviewer_tokens": tok_rev,
+                "acv_tokens": tok_acv,
+            })
+
+        print(f"[{idx + 1}/{len(clean_samples)}] {sample['topic_id']} ({h_type}) -> clean(rev={y_pred_rev[-2]},acv={y_pred_acv[-2]}) | bad(rev={y_pred_rev[-1]},acv={y_pred_acv[-1]})", flush=True)
+
     df = pd.DataFrame(rows)
-    per_cat = {}
-    for cat in PERTURBATION_TYPES:
-        sub = df[(df["case_type"] == "perturbed") & (df["hallucination_category"] == cat)]
-        if not sub.empty:
-            per_cat[cat] = {
-                "count": int(len(sub)),
-                "caught": int(sub["predicted_hallucinated"].sum()),
-                "recall": round(float(sub["predicted_hallucinated"].mean()), 4),
-            }
-    summary["recall_by_category"] = per_cat
+
+    def _summarize(preds: List[int], col_name: str) -> Dict[str, Any]:
+        s = compute_confusion_metrics(y_true, preds)
+        per_c = {}
+        for cat in PERTURBATION_TYPES:
+            sub = df[(df["case_type"] == "perturbed") & (df["hallucination_category"] == cat)]
+            if not sub.empty:
+                per_c[cat] = {
+                    "count": int(len(sub)),
+                    "caught": int(sub[col_name].sum()),
+                    "recall": round(float(sub[col_name].mean()), 4),
+                }
+        s["recall_by_category"] = per_c
+        return s
+
+    summary: Dict[str, Any] = {"reviewer_model": args.reviewer_model, "mode": args.mode}
+    if args.mode in ("reviewer", "compare"):
+        rev_sum = _summarize(y_pred_rev, "predicted_reviewer")
+        summary.update(rev_sum)
+        summary["s3_prose_reviewer"] = rev_sum
+    if args.mode in ("acv", "compare"):
+        acv_sum = _summarize(y_pred_acv, "predicted_acv")
+        summary["acv_asymmetric_checker"] = acv_sum
+        if args.mode == "acv":
+            summary.update(acv_sum)
 
     df.to_csv(args.out_csv, index=False)
     with open(args.out_json, "w", encoding="utf-8") as f:
