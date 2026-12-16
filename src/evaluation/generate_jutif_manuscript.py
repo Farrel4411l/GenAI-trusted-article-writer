@@ -34,7 +34,7 @@ from typing import List
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.shared import Pt, RGBColor
+from docx.shared import Cm, Pt, RGBColor
 
 THIS_DIR = Path(__file__).resolve().parent
 if str(THIS_DIR) not in sys.path:
@@ -209,6 +209,7 @@ class JUTIFManuscriptBuilder:
         p = self.doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
         p.paragraph_format.line_spacing = 1.15
+        p.paragraph_format.first_line_indent = Cm(1.0)
         p.paragraph_format.space_before = Pt(0)
         p.paragraph_format.space_after = Pt(space_after)
         p.paragraph_format.keep_with_next = keep_with_next
@@ -1665,10 +1666,15 @@ def main() -> None:
     run_strict_preflight_assertions(staging, mb)
 
     shutil.copy2(staging, OUT_REPO)
-    shutil.copy2(staging, OUT_DOCS)
-    staging.unlink(missing_ok=True)
     print(f"  Saved Copy 1: {OUT_REPO}")
-    print(f"  Saved Copy 2: {OUT_DOCS}")
+    try:
+        shutil.copy2(staging, OUT_DOCS)
+        print(f"  Saved Copy 2: {OUT_DOCS}")
+    except PermissionError:
+        alt_docs = OUT_DOCS.with_name(OUT_DOCS.stem + "_UPDATED.docx")
+        shutil.copy2(staging, alt_docs)
+        print(f"  WARNING: {OUT_DOCS} is locked by Word! Saved updated Copy 2 to: {alt_docs}")
+    staging.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

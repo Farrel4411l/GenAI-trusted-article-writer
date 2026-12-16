@@ -347,17 +347,32 @@ def add_rich_runs(
 
 
 # ---------------------------------------------------------------------------
-# Display Equation Inserter (Left-Aligned per JUTIF + Right-Aligned Number)
+# Display Equation Inserter (Dead-Center Formula + Close Right Equation No.)
 # ---------------------------------------------------------------------------
-def add_jutif_equation(doc, eq_key: str, total_w: int = PRINTABLE_WIDTH_DXA, num_w: int = 720) -> None:
+# Exact measured Word-rendered CambriaMath widths + 260 dxa safety slack
+EQ_MATH_WIDTH_DXA: Dict[str, int] = {
+    "1": 4660,
+    "2": 4950,
+    "3": 5690,
+    "4": 4130,
+    "5": 5440,
+    "6": 4490,
+    "7": 3580,
+    "8": 5230,
+}
+
+
+def add_jutif_equation(doc, eq_key: str, total_w: int = PRINTABLE_WIDTH_DXA, gap_dxa: int = 280) -> None:
     """
-    Insert a native Word OMML display equation following JUTIF guidelines:
-      - Editable OMML <m:oMath>
-      - Left-aligned with body text border
-      - Right-aligned Arabic number in parentheses (1)..(8)
-      - 1.5 line spacing (approx 12 pt = 240 dxa) above and below
+    Insert a native Word OMML display equation with:
+      - Editable OMML <m:oMath> centered strictly on the page (equal left/right flanking columns)
+      - Arabic number (1)..(8) placed tightly right next to the formula (~0.7 cm away),
+        NOT pushed out to the far right margin
+      - 1.5 line spacing above and below
     """
-    math_w = total_w - num_w
+    math_w = EQ_MATH_WIDTH_DXA[eq_key]
+    left_w = (total_w - math_w) // 2
+    right_w = total_w - left_w - math_w
     omath_inner = DISPLAY_EQUATIONS[eq_key]
     tbl_xml = f"""<w:tbl xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
                          xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">
@@ -373,20 +388,24 @@ def add_jutif_equation(doc, eq_key: str, total_w: int = PRINTABLE_WIDTH_DXA, num
           <w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/>
         </w:tblCellMar>
       </w:tblPr>
-      <w:tblGrid><w:gridCol w:w="{math_w}"/><w:gridCol w:w="{num_w}"/></w:tblGrid>
+      <w:tblGrid><w:gridCol w:w="{left_w}"/><w:gridCol w:w="{math_w}"/><w:gridCol w:w="{right_w}"/></w:tblGrid>
       <w:tr>
         <w:trPr><w:cantSplit w:val="1"/><w:trHeight w:val="520" w:hRule="atLeast"/></w:trPr>
         <w:tc>
+          <w:tcPr><w:tcW w:w="{left_w}" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>
+          <w:p><w:pPr><w:spacing w:before="140" w:after="140"/></w:pPr></w:p>
+        </w:tc>
+        <w:tc>
           <w:tcPr><w:tcW w:w="{math_w}" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>
           <w:p>
-            <w:pPr><w:jc w:val="left"/><w:spacing w:before="140" w:after="140" w:line="360" w:lineRule="auto"/></w:pPr>
-            <m:oMathPara><m:oMathParaPr><m:jc m:val="left"/></m:oMathParaPr><m:oMath>{omath_inner}</m:oMath></m:oMathPara>
+            <w:pPr><w:jc w:val="center"/><w:spacing w:before="140" w:after="140" w:line="360" w:lineRule="auto"/></w:pPr>
+            <m:oMathPara><m:oMathParaPr><m:jc m:val="center"/></m:oMathParaPr><m:oMath>{omath_inner}</m:oMath></m:oMathPara>
           </w:p>
         </w:tc>
         <w:tc>
-          <w:tcPr><w:tcW w:w="{num_w}" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>
+          <w:tcPr><w:tcW w:w="{right_w}" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>
           <w:p>
-            <w:pPr><w:jc w:val="right"/><w:spacing w:before="140" w:after="140"/></w:pPr>
+            <w:pPr><w:jc w:val="left"/><w:ind w:left="{gap_dxa}"/><w:spacing w:before="140" w:after="140"/></w:pPr>
             <w:r>
               <w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="22"/></w:rPr>
               <w:t>({eq_key})</w:t>
