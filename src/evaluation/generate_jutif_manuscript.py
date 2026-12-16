@@ -265,7 +265,7 @@ class JUTIFManuscriptBuilder:
         )
         return self.table_count
 
-    def add_figure(self, filename: str, caption: str, width_inches: float = 6.10) -> int:
+    def add_figure(self, filename: str, caption: str, width_inches: float = 6.22) -> int:
         self.fig_count += 1
         img_p = FIG_DIR / filename
         assert img_p.is_file(), f"Missing JUTIF figure: {img_p}"
@@ -435,7 +435,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "Conceptual workflow comparison across three RAG paradigms: (a) single-pass Standard or Hybrid RAG (B1/B2), "
         "(b) holistic multi-agent prose review (S2, S3-Prose, Self-RAG) showing observed MAST failure modes, and "
         "(c) proposed Trainable ACV-RAG (S3-Surgical-Local) integrating local 4-class verification and surgical guards.",
-        width_inches=6.18,
+        width_inches=6.22,
     )
     mb.add_body(
         "As illustrated in Figure 1, the architectural contrast across the three paradigms explains why earlier RAG "
@@ -499,8 +499,8 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
             "SEA = Southeast Asian; Overgen. = Overgeneralization. The shaded bottom row highlights the proposed end-to-end framework."
         ),
         align_right_from=1,
-        font_size=7.6,
-        cell_pad_lr_dxa=55,
+        font_size=8.2,
+        cell_pad_lr_dxa=50,
         bold_last_row=True,
     )
     mb.add_body(
@@ -575,7 +575,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "jfig02_master_methodology_flowchart.png",
         "Master six-stage research methodology flowchart mapping directly 1-to-1 onto Sections 2.1–2.6, from immutable "
         "Indonesian source corpus construction through closed-loop Trainable ACV-RAG deployment and three-judge evaluation.",
-        width_inches=6.18,
+        width_inches=6.22,
     )
     mb.add_body(
         "As depicted in Figure 2, the experimental workflow proceeds in a deterministic serpentine progression where "
@@ -653,7 +653,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "End-to-end corpus and dataset construction pipeline transforming the frozen 5,403-chunk NusantaraFact-250 "
         "snapshot (Step 0) through four filtering, deduplication, synthesis, and zero-leakage partitioning stages into "
         "the 16,000-row four-class NusantaraClaim-16K training corpus.",
-        width_inches=6.18,
+        width_inches=6.22,
     )
     mb.add_body(
         "Figure 3 details every quantitative transition required to build `NusantaraClaim-16K` cleanly before any "
@@ -762,26 +762,28 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         mb.doc,
         "Algorithm 1: Trainable ACV-RAG (S3-Surgical-Local) — Local Verification and Surgical Paragraph Repair",
         [
-            "Input : Topic query q, frozen corpus D, calibrated local verifier V_theta (T*), max iterations R_max = 3",
-            "Output: Grounded article A_final with verified inline citations and deterministic reference footer",
-            " 1: E_k <- HybridRetrieveRRF_CrossEncoder(q, D, top_k=10)         // Eq. (5)–(6): BM25 + Dense RRF + Reranker",
-            " 2: if E_k = empty (max s_ce(q, d) < tau_OOC) then return HonestAbstention(q)",
-            " 3: A^(0) <- WriterLLM(q, E_k)                                    // Eq. (7): Draft with inline [SUMBER i] tags",
+            "Input : Topic query q, corpus D, local verifier V_theta (T*), R_max = 3",
+            "Output: Grounded article A_final with verified citations and footer URLs",
+            " 1: E_k <- HybridRetrieveRRF_CrossEncoder(q, D, top_k=10)   // Eq. (5)–(6)",
+            " 2: if max s_ce(q, d) < tau_OOC then return HonestAbstention(q)",
+            " 3: A^(0) <- WriterLLM(q, E_k)            // Eq. (7): draft + [SUMBER i]",
             " 4: for r = 1 to R_max do",
             " 5:     (Body, Footer) <- SplitBodyAndFooter(A^(r-1))",
-            " 6:     C <- DecomposeAtomicClaims(Body)                          // {(claim c_j, para idx p_j, src s_j)}",
+            " 6:     C <- DecomposeAtomicClaims(Body)  // {(claim c_j, para p_j, src s_j)}",
             " 7:     for each (c_j, p_j, s_j) in C in GPU batch do",
-            " 8:         p_j_probs <- softmax(V_theta(E_k[s_j], c_j) / T*)     // USD 0 local 4-class inference (Eq. 4)",
-            " 9:         y_hat_j <- argmax(p_j_probs) in {SUP, UNSUP, CONTRA, CULT_OVERGEN}",
+            " 8:         p_j <- softmax(V_theta(E_k[s_j], c_j)/T*) // USD 0 local (Eq. 4)",
+            " 9:         y_hat_j <- argmax(p_j) in {SUP, UNSUP, CONTRA, CULT_OVERGEN}",
             "10:     end for",
-            "11:     VAP_r <- |{j : y_hat_j = SUPPORTED}| / |C|                // Eq. (8): Verified Assertion Precision",
-            "12:     P_fail <- {p_j : y_hat_j != SUPPORTED}; URL_err <- ValidateFooterURLs(Footer, E_k) // USD 0 guard",
-            "13:     if P_fail = empty and URL_err = empty then return A^(r-1) // Converged cleanly with 0 detected defects",
-            "14:     A_cand <- SurgicalPatch(Body, P_fail, FailedClaims, E_k)  // Clean paragraphs locked verbatim",
-            "15:     A_cand <- RepairFooterURLs(A_cand, E_k)                   // Enforce retrieved URL whitelist",
-            "16:     if ZeroRegressionDiffGuard(A_cand, A^(r-1), V_theta) passes then A^(r) <- A_cand else break",
-            "17: end for",
-            "18: return A^(r)",
+            "11:     VAP_r <- |{j : y_hat_j = SUPPORTED}| / |C|          // Eq. (8)",
+            "12:     P_fail <- {p_j : y_hat_j != SUP}; URL_err <- ValidateFooterURLs(Footer, E_k)",
+            "13:     if P_fail = empty and URL_err = empty then return A^(r-1) // Clean",
+            "14:     A_cand <- SurgicalPatch(Body, P_fail, FailedClaims, E_k) // Lock clean",
+            "15:     A_cand <- RepairFooterURLs(A_cand, E_k)         // URL whitelist",
+            "16:     if ZeroRegressionDiffGuard(A_cand, A^(r-1), V_theta) passes then",
+            "17:         A^(r) <- A_cand",
+            "18:     else break",
+            "19: end for",
+            "20: return A^(r)",
         ],
     )
     mb.add_body(
@@ -789,16 +791,15 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "execution loop. Lines 1–2 execute Hybrid RRF retrieval (Equation (5)) and cross-encoder OOC abstention "
         "(Equation (6)), immediately returning an honest refusal when the topic lacks corpus evidence. Line 3 invokes "
         "the Writer LLM (Equation (7)) to draft the initial article with inline `[SUMBER i]` source indices. Inside "
-        "the bounded repair loop (Lines 4–17, capped at *R*{{sub:max}} = 3), Line 5 decouples body prose from the "
+        "the bounded repair loop (Lines 4–19, capped at *R*{{sub:max}} = 3), Line 5 decouples body prose from the "
         "reference footer so citation links can be audited independently, and Line 6 extracts paragraph-indexed atomic "
         "claims. Lines 7–10 run batched GPU inference on the calibrated local verifier (`mDeBERTa-v3-base`, Equation "
         "(4)), classifying each claim blindly—without exposing surrounding fluent prose—at USD 0 external checker API "
         "cost. Lines 11–13 compute VAP (Equation (8)), collect failing paragraph indices, run the deterministic USD 0 "
         "`ValidateFooterURLs` whitelist check, and exit immediately if zero claim or URL errors remain. Otherwise, "
         "Lines 14–15 surgically rewrite only the failing paragraphs while locking all clean paragraphs verbatim and "
-        "repairing tampered URLs. Finally, Line 16 applies the `ZeroRegressionDiffGuard`, which re-scores candidate "
-        "edits and rolls back any rewrite that degrades verified claim precision, guaranteeing monotonic or safe "
-        "termination by Line 18."
+        "repairing tampered URLs. Finally, Lines 16–18 apply the `ZeroRegressionDiffGuard`, rolling back any candidate "
+        "edit that degrades verified claim precision before returning the verified final draft in Line 20."
     )
 
     mb.add_h2("2.6 Stage 6: Experimental Setup, System Arms, and Three-Judge Evaluation Protocol")
@@ -857,7 +858,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "Resulting composition of the immutable NusantaraFact-250 source corpus after Stage 1 verification across "
         "(a) five difficulty strata (N = 250) and (b) four balanced Indonesian editorial genres plus Out-of-Context "
         "adversarial probes (100% in-domain Gate 1 verification with >=2 Wikipedia sources per topic).",
-        width_inches=6.12,
+        width_inches=6.22,
     )
     mb.add_body(
         "Figure 4 verifies that the frozen source foundation produced by Stage 1 achieves deliberate structural "
@@ -883,11 +884,11 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
             "Split",
             "Total Rows",
             "Unique Topics",
-            "SUPPORTED (0)",
-            "UNSUPPORTED (1)",
-            "CONTRADICTED (2)",
-            "Cult. Overgen (3)",
-            "Natural / Hard-Neg.",
+            "Supported\n(0)",
+            "Unsupported\n(1)",
+            "Contradicted\n(2)",
+            "Cult. Overgen.\n(3)",
+            "Natural /\nHard-Neg.",
         ],
         rows=[
             ["Train", "12,000", "166", "6,000 (50.0%)", "4,159 (34.7%)", "1,207 (10.1%)", "634 (5.3%)", "10,472 / 1,528"],
@@ -895,15 +896,15 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
             ["Held-Out Test", "2,000", "36", "1,000 (50.0%)", "546 (27.3%)", "303 (15.2%)", "151 (7.6%)", "1,664 / 336"],
             ["Total Corpus", "16,000", "230 (0 leak)", "8,000 (50.0%)", "5,379 (33.6%)", "1,729 (10.8%)", "892 (5.6%)", "13,860 / 2,140"],
         ],
-        col_widths_dxa=[1060, 820, 880, 1280, 1360, 1350, 1240, 1080],
+        col_widths_dxa=[1020, 820, 880, 1280, 1360, 1390, 1240, 1080],
         note_text=(
             "Abbreviations: Cult. Overgen = CULTURAL_OVERGEN (class 3); Hard-Neg. = Targeted synthesized hard negatives "
             "conditioned strictly on split-disjoint topics. Percentages denote within-split class shares; automated "
             "partitioning verified 0 overlapping topics across Train, Validation, and Held-Out Test."
         ),
         align_right_from=1,
-        font_size=7.7,
-        cell_pad_lr_dxa=52,
+        font_size=8.2,
+        cell_pad_lr_dxa=48,
         bold_last_row=True,
     )
     mb.add_body(
@@ -955,8 +956,8 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
             "Bold values in the shaded row indicate superior retrieval performance."
         ),
         align_right_from=1,
-        font_size=8.0,
-        cell_pad_lr_dxa=60,
+        font_size=8.5,
+        cell_pad_lr_dxa=55,
         bold_last_row=True,
     )
     mb.add_body(
@@ -976,7 +977,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "jfig05_retrieval_baselines_bar.png",
         "Retrieval Gold benchmark (N = 40 queries, k = 10) comparing Dense-Only retrieval (B1) against Hybrid BM25 + "
         "Dense RRF + Cross-Encoder reranking (B2) across Precision@10, Recall@10, MRR, and NDCG@10.",
-        width_inches=5.40,
+        width_inches=5.75,
     )
     mb.add_body(
         "Figure 5 visually confirms that the improvement from Hybrid BM25 + Dense RRF + Cross-Encoder reranking is "
@@ -1020,8 +1021,8 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
             "Cl = Culture. Bold row summarizes corpus-wide totals and means."
         ),
         align_right_from=1,
-        font_size=7.9,
-        cell_pad_lr_dxa=55,
+        font_size=8.4,
+        cell_pad_lr_dxa=52,
         bold_last_row=True,
     )
     mb.add_body(
@@ -1039,7 +1040,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "jfig06_genre_subtopic_purity.png",
         "LOOCV Sub-Genre Purity Audit across 228 articles (1,211 paragraphs): (a) 4×4 official genre versus detected "
         "paragraph sub-topic matrix (paragraph share %) and (b) primary theme match versus multi-theme overlap rates.",
-        width_inches=6.15,
+        width_inches=6.22,
     )
     mb.add_body(
         "Figure 6 makes the operational implication of RQ2 immediately visible. While the dark diagonal in Panel (a) "
@@ -1073,15 +1074,15 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
             "Tier 2 Mean Tokens",
         ],
         rows=[
-            ["B0 No-RAG", "—", "—", "—", "0.0000 [0.000–0.000]", "p < 10{{sup:−10}} (δ = 1.000)", "1,008.8"],
-            ["B1 Dense MiniLM", "0.8196 [0.800–0.838]∗", "0.7393 (n=173)", "0.3526", "0.8309 [0.803–0.859]", "p = 0.000945 (δ = 0.243)", "3,476.8"],
-            ["B2 Hybrid+Rerank", "0.7941 [0.781–0.807]", "0.7764 (n=229)", "0.3328", "0.8093 [0.787–0.832]", "p = 10{{sup:−6}} (δ = 0.437)", "3,529.2"],
-            ["B3 Self-RAG {{C:asai2024selfrag}}", "—", "—", "—", "0.8122 (Δ −0.0059)", "p = 10{{sup:−6}} (δ = 0.416)", "14,115.0"],
-            ["S2 Same-Model", "—", "—", "—", "0.8065 [0.781–0.831]", "p < 10{{sup:−10}} (δ = 0.425)", "9,045.3"],
-            ["S3-Prose Rewrite", "0.8074 [0.795–0.820]", "0.7898 (n=229)", "0.3397", "0.8232 [0.802–0.845]", "p = 10{{sup:−6}} (δ = 0.396)", "9,341.5"],
-            ["S3-Surgical (ACV API)", "0.8597 [0.849–0.870]", "0.8467 (n=228)", "0.4842", "0.8782 [0.860–0.896]", "PROPOSED API BASELINE", "13,779.2"],
+            ["B0 No-RAG", "—", "—", "—", "0.0000\n[0.000–0.000]", "p < 10{{sup:−10}}\n(δ = 1.000)", "1,008.8"],
+            ["B1 Dense MiniLM", "0.8196∗\n[0.800–0.838]", "0.7393\n(n=173)", "0.3526", "0.8309\n[0.803–0.859]", "p = 0.000945\n(δ = 0.243)", "3,476.8"],
+            ["B2 Hybrid+Rerank", "0.7941\n[0.781–0.807]", "0.7764\n(n=229)", "0.3328", "0.8093\n[0.787–0.832]", "p = 10{{sup:−6}}\n(δ = 0.437)", "3,529.2"],
+            ["B3 Self-RAG {{C:asai2024selfrag}}", "—", "—", "—", "0.8122\n(Δ −0.0059)", "p = 10{{sup:−6}}\n(δ = 0.416)", "14,115.0"],
+            ["S2 Same-Model", "—", "—", "—", "0.8065\n[0.781–0.831]", "p < 10{{sup:−10}}\n(δ = 0.425)", "9,045.3"],
+            ["S3-Prose Rewrite", "0.8074\n[0.795–0.820]", "0.7898\n(n=229)", "0.3397", "0.8232\n[0.802–0.845]", "p = 10{{sup:−6}}\n(δ = 0.396)", "9,341.5"],
+            ["S3-Surgical (ACV API)", "0.8597\n[0.849–0.870]", "0.8467\n(n=228)", "0.4842", "0.8782\n[0.860–0.896]", "PROPOSED API\nBASELINE", "13,779.2"],
         ],
-        col_widths_dxa=[1450, 1420, 1200, 1040, 1400, 1540, 1020],
+        col_widths_dxa=[1460, 1400, 1180, 1020, 1400, 1550, 1060],
         note_text=(
             "Abbreviations: Faith. = Claim-level faithfulness (gpt-6-luna); CI = 10,000-resample Bootstrap 95% confidence "
             "interval; Non-Ref. = Filtered strictly to substantive non-refusal in-domain articles; NLI = Zero-cost "
@@ -1089,8 +1090,8 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
             "∗B1 all-topic mean is artificially inflated by 57/230 in-domain false refusals scored 1.0 under abstention rules."
         ),
         align_right_from=1,
-        font_size=7.4,
-        cell_pad_lr_dxa=52,
+        font_size=8.0,
+        cell_pad_lr_dxa=48,
         bold_last_row=True,
     )
     mb.add_body(
@@ -1114,7 +1115,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "Cross-arm comparison of LLM Faithfulness (gpt-6-luna), Answer Relevance, and independent Local NLI "
         "entailment (mDeBERTa-v3-xnli) with 95% bootstrap confidence intervals across Tier 1 (N = 1,000) and Tier 2 "
         "(N = 560) experimental arms.",
-        width_inches=6.15,
+        width_inches=6.22,
     )
     mb.add_body(
         "Figure 7 illustrates why evaluating factual grounding across multiple orthogonal metrics is essential. While "
@@ -1131,7 +1132,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "Iterative correction and safety guardrail evaluation across compared architectures: (a) mean faithfulness "
         "trajectory from initial draft (v1) to final post-verification draft and (b) Counterfactual Adherence Rate "
         "(CAR %) versus adversarial Out-of-Context (OOC) honest refusal compliance (%).",
-        width_inches=6.15,
+        width_inches=6.22,
     )
     mb.add_body(
         "Figure 8 demonstrates two operational advantages of surgical paragraph patching over holistic rewriting. In "
@@ -1150,7 +1151,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "Fine-grained stratum and efficiency analysis: (a) Tier 1 faithfulness breakdown across Head, Long-Tail, "
         "Multi-Hop, Counterfactual Conflict, and OOC difficulty strata (N = 250 topics) and (b) compute–faithfulness "
         "Pareto frontier across all seven architectures.",
-        width_inches=6.15,
+        width_inches=6.22,
     )
     mb.add_body(
         "Figure 9 explains *where* atomic surgical verification yields its greatest marginal gains. Panel (a) shows "
@@ -1188,8 +1189,8 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
             "cross-model checking. Bold cell denotes the API Pareto-optimal pairing."
         ),
         align_right_from=1,
-        font_size=8.0,
-        cell_pad_lr_dxa=65,
+        font_size=8.5,
+        cell_pad_lr_dxa=60,
         bold_last_row=False,
     )
     mb.add_body(
@@ -1209,7 +1210,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "jfig10_cross_model_heatmap.png",
         "Cross-Model 3×3 compatibility heatmaps (N = 360 runs) contrasting (a) final Faithfulness and (b) Answer "
         "Relevance across Writer × Checker model combinations, exposing self-preference leniency along the diagonal.",
-        width_inches=6.15,
+        width_inches=6.22,
     )
     mb.add_body(
         "Figure 10 makes the row-dominance of Writer quality and the off-diagonal asymmetric verification advantage "
@@ -1230,7 +1231,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "Diagnostic stress testing and live operational context: (a) five-class hallucination injection recall "
         "comparison (N = 200 cases, body-only ACV checker vs. holistic S3-Prose reviewer; ∗Footnote URL Guard "
         "subsequently raised citation tamper recall to 100%) and (b) 60-article live production editorial outcomes.",
-        width_inches=6.15,
+        width_inches=6.22,
     )
     mb.add_body(
         "Figure 11 reveals a critical engineering discovery alongside the operational motivation for this study. "
@@ -1252,7 +1253,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "Operational failure diagnosis and evaluator triangulation: (a) MAST failure incidence rates across production "
         "(N = 60) and experimental pipelines and (b) Three-Judge score agreement across Judge 1 (gpt-6-luna), "
         "frontier Judge 2 (gpt-6.2-sol, N = 60 matched), and non-LLM Judge 3 (mDeBERTa-v3 NLI, USD 0).",
-        width_inches=6.18,
+        width_inches=6.22,
     )
     mb.add_body(
         "Figure 12 provides both failure-mode attribution and independent verification that our primary rankings are "
@@ -1294,13 +1295,13 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
             "Stress N=200 F1",
         ],
         rows=[
-            ["Zero-Shot mDeBERTa-XNLI", "—", "—", "0.7217", "0.5826", "—", "— / 15.09", "**0.8094 / 0.7752**", "—"],
-            ["`indobert-base-p1` (124M)", "0.7880", "0.7732 [0.753–0.792]", "0.8310", "0.7694", "0.9338", "0.0402 / **3.42**", "0.3576 / 0.3767", "0.8788"],
-            ["`xlm-roberta-base` (278M)", "0.7965", "0.7794 [0.759–0.798]", "0.8360", "0.7797", "0.9320", "0.0471 / 3.75", "0.3414 / 0.3510", "0.8400"],
-            ["`indobert-large-p1` (335M)", "0.8005", "0.7809 [0.761–0.800]", "0.8348", "0.7793", "**0.9502**", "0.0455 / 9.64", "0.3296 / 0.3865", "0.8673"],
-            ["`mdeberta-v3-base` (278M)", "**0.8230**", "**0.8070 [0.789–0.825]**", "**0.8635**", "**0.8036**", "0.9408", "0.0474 / 14.81", "0.4617 / 0.4417", "**0.8934**"],
+            ["Zero-Shot\nmDeBERTa-XNLI", "—", "—", "0.7217", "0.5826", "—", "— /\n15.09", "**0.8094 /**\n**0.7752**", "—"],
+            ["`indobert-base-p1`\n(124M)", "0.7880", "0.7732\n[0.753–0.792]", "0.8310", "0.7694", "0.9338", "0.0402 /\n**3.42**", "0.3576 /\n0.3767", "0.8788"],
+            ["`xlm-roberta-base`\n(278M)", "0.7965", "0.7794\n[0.759–0.798]", "0.8360", "0.7797", "0.9320", "0.0471 /\n3.75", "0.3414 /\n0.3510", "0.8400"],
+            ["`indobert-large-p1`\n(335M)", "0.8005", "0.7809\n[0.761–0.800]", "0.8348", "0.7793", "**0.9502**", "0.0455 /\n9.64", "0.3296 /\n0.3865", "0.8673"],
+            ["`mdeberta-v3-base`\n(278M)", "**0.8230**", "**0.8070**\n**[0.789–0.825]**", "**0.8635**", "**0.8036**", "0.9408", "0.0474 /\n14.81", "0.4617 /\n0.4417", "**0.8934**"],
         ],
-        col_widths_dxa=[1560, 740, 1290, 840, 810, 920, 970, 1130, 810],
+        col_widths_dxa=[1640, 740, 1260, 840, 810, 950, 960, 1020, 850],
         note_text=(
             "Abbreviations: Acc = Accuracy; CI = 10,000-resample Bootstrap 95% confidence interval; Cult. Overgen = "
             "CULTURAL_OVERGEN class F1; ECE = Expected Calibration Error after Temperature Scaling; ms = mean GPU "
@@ -1308,8 +1309,8 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
             "3-class Macro-F1; Stress N=200 = 5-class adversarial injection + Footer URL Guard suite. Bold indicates best value."
         ),
         align_right_from=1,
-        font_size=7.0,
-        cell_pad_lr_dxa=44,
+        font_size=7.9,
+        cell_pad_lr_dxa=38,
         bold_last_row=True,
     )
     mb.add_body(
@@ -1339,7 +1340,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "Local verifier generalization contrast: (a) Held-Out NusantaraClaim-16K binary and four-class Macro-F1 "
         "(N = 2,000, zero topic leakage) versus (b) external zero-shot transfer on human-annotated short-sentence "
         "CSUI IndoNLI (test_lay N = 2,201; test_expert N = 2,984).",
-        width_inches=6.15,
+        width_inches=6.22,
     )
     mb.add_body(
         "Figure 13 visually illustrates a crucial scientific insight that directly replicates the English finding of "
@@ -1365,7 +1366,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         headers=[
             "System Arm (N=36 Held-Out)",
             "Faithfulness (gpt-6-luna)",
-            "Local NLI Judge (mDeBERTa)",
+            "Local NLI Judge\n(mDeBERTa)",
             "Answer Relevance",
             "CAR (CF)",
             "Verif. Tokens (Checker API)",
@@ -1373,13 +1374,13 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
             "Wilcoxon p vs. Local",
         ],
         rows=[
-            ["B1 Dense MiniLM", "0.7662 (0.7370 non-ref)", "0.4167", "0.7381", "**100.0%**", "0 (None)", "3,516 / 7.2", "p = 0.000024 (+17.82 pp)"],
-            ["B2 Hybrid+Rerank", "0.7640", "0.3222", "0.8644", "75.0%", "0 (None)", "3,532 / 7.7", "p < 10{{sup:−6}} (+18.04 pp)"],
-            ["S3-Prose Rewrite", "0.7845", "0.3833", "**0.8692**", "75.0%", "4,090.3 (Prose API)", "9,285 / 8.9", "p = 7.5×10{{sup:−7}} (+15.98 pp)"],
-            ["S3-Surgical (API)", "0.8567 (v1 0.8539)", "0.4944", "0.8131", "25.0%", "9,974.4 (API Check)", "16,916 / 23.0", "p = 0.000284 (+8.77 pp)"],
-            ["S3-Surgical-Local (USD 0)", "**0.9444 (v1 0.8984)**", "**0.6065**", "0.7775", "50.0%", "**6,826.1 (USD 0 Check)**", "20,258 / 24.9", "PROPOSED LOCAL"],
+            ["B1 Dense MiniLM", "0.7662\n(0.7370 non-ref)", "0.4167", "0.7381", "**100.0%**", "0 (None)", "3,516 / 7.2", "p = 0.000024\n(+17.82 pp)"],
+            ["B2 Hybrid+Rerank", "0.7640", "0.3222", "0.8644", "75.0%", "0 (None)", "3,532 / 7.7", "p < 10{{sup:−6}}\n(+18.04 pp)"],
+            ["S3-Prose Rewrite", "0.7845", "0.3833", "**0.8692**", "75.0%", "4,090.3\n(Prose API)", "9,285 / 8.9", "p = 7.5×10{{sup:−7}}\n(+15.98 pp)"],
+            ["S3-Surgical (API)", "0.8567\n(v1: 0.8539)", "0.4944", "0.8131", "25.0%", "9,974.4\n(API Check)", "16,916 / 23.0", "p = 0.000284\n(+8.77 pp)"],
+            ["S3-Surgical-Local\n(USD 0)", "**0.9444**\n**(v1: 0.8984)**", "**0.6065**", "0.7775", "50.0%", "**6,826.1**\n**(USD 0 Check)**", "20,258 / 24.9", "PROPOSED\nLOCAL"],
         ],
-        col_widths_dxa=[1480, 1260, 970, 890, 760, 1240, 1130, 1340],
+        col_widths_dxa=[1400, 1220, 1100, 900, 760, 1220, 1140, 1330],
         note_text=(
             "Abbreviations: non-ref = Substantive non-refusal articles; CAR (CF) = Counterfactual Adherence Rate on "
             "held-out counterfactual topics; Verif. Tokens = Mean tokens consumed in decomposition/verification stages "
@@ -1387,8 +1388,8 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
             "clock latency in seconds. Bold values highlight best performance per metric."
         ),
         align_right_from=1,
-        font_size=7.3,
-        cell_pad_lr_dxa=48,
+        font_size=8.0,
+        cell_pad_lr_dxa=42,
         bold_last_row=True,
     )
     mb.add_body(
@@ -1417,7 +1418,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "End-to-end held-out evaluation on all N = 36 unseen test topics: (a) initial draft (v1) versus final "
         "post-verification faithfulness across five architectures and (b) verification/decomposer API token overhead "
         "versus final faithfulness showing S3-Surgical-Local achieving the highest grounding at USD 0 checker API cost.",
-        width_inches=6.15,
+        width_inches=6.22,
     )
     mb.add_body(
         "Figure 14 visually confirms why `S3-Surgical-Local` resolves both the accuracy and cost bottlenecks of "
@@ -1503,7 +1504,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "End-to-end research impact synthesis bridging operational baselines to verified outcomes: (a) before-versus-"
         "after comparison across six core metrics spanning RQ1, RQ4, and RQ5 and (b) structured takeaway matrix "
         "mapping RQ1–RQ5 directly to verified empirical evidence.",
-        width_inches=6.20,
+        width_inches=6.22,
     )
     mb.add_body(
         "Figure 15 consolidates the practical value of the entire study into a single visual reference. Panel (a) "

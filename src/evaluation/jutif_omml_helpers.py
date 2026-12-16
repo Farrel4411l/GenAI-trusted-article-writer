@@ -596,23 +596,23 @@ def add_academic_table(
             elif r_idx % 2 == 0:
                 tcPr.append(parse_xml(f'<w:shd {nsdecls("w")} w:val="clear" w:color="auto" w:fill="FAFBFD"/>'))
 
-            p = cell.paragraphs[0]
-            p.paragraph_format.space_before = Pt(1.5)
-            p.paragraph_format.space_after = Pt(1.5)
-            p.paragraph_format.line_spacing = 1.05
-            p.alignment = WD_ALIGN_PARAGRAPH.LEFT if c_idx < align_right_from else WD_ALIGN_PARAGRAPH.CENTER
-            if keep_all and r_idx < n_rows - 1:
-                p.paragraph_format.keep_with_next = True
-            elif r_idx == 0:
-                p.paragraph_format.keep_with_next = True
-            add_rich_runs(
-                p,
-                val,
-                font_name="Times New Roman",
-                size_pt=font_size,
-                bold=(is_header or is_last),
-                color=NAVY_RGB if is_header else DARK_RGB,
-            )
+            lines_in_cell = val.split("\n")
+            for li, line_txt in enumerate(lines_in_cell):
+                p = cell.paragraphs[0] if li == 0 else cell.add_paragraph()
+                p.paragraph_format.space_before = Pt(1.5 if li == 0 else 0.0)
+                p.paragraph_format.space_after = Pt(1.5 if li == len(lines_in_cell) - 1 else 0.0)
+                p.paragraph_format.line_spacing = 1.06
+                p.alignment = WD_ALIGN_PARAGRAPH.LEFT if c_idx < align_right_from else WD_ALIGN_PARAGRAPH.CENTER
+                if (keep_all and r_idx < n_rows - 1) or (r_idx == 0) or (li < len(lines_in_cell) - 1):
+                    p.paragraph_format.keep_with_next = True
+                add_rich_runs(
+                    p,
+                    line_txt,
+                    font_name="Times New Roman",
+                    size_pt=font_size,
+                    bold=(is_header or is_last),
+                    color=NAVY_RGB if is_header else DARK_RGB,
+                )
 
     # Formal Table Note / Footnote DIRECTLY BELOW the table (Dosen revision!)
     pnote = doc.add_paragraph()
