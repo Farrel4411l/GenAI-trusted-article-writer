@@ -208,7 +208,7 @@ Menindaklanjuti telaah *peer-review* mendalam atas PDF `c9befa8`, seluruh verifi
 
 ## 8. Penyelesaian Tuntas Perbaikan `v2.1` (Blok R1–R6, 20 Desember 2026)
 
-Seluruh **Blok R1–R6** telah selesai dieksekusi, diaudit penuh lintas 3 Judge independen, dan dikemas ke dalam DOCX + PDF final pada branch lokal `research` (**tanpa push ke `origin`**).
+Seluruh **Blok R1–R6** telah selesai dieksekusi, diaudit penuh lintas 3 Judge independen, dipoles (`v2.1-polish`), dan dirapikan tata letak anti-split (`v2.1-layout`) ke dalam DOCX + PDF final pada branch `research` (di-*push* ke `origin/research` atas izin eksplisit peneliti; `main` dan berkas privat tetap tidak disentuh).
 
 ### 8.1 Ringkasan Hasil `v2.1` yang Telah Diverifikasi (`N=37` Topik Held-Out URL-Disjoint)
 * **Gate 3A (`tau_patch*` *zero-leakage* di `val.jsonl` saja):** `tau_patch = 0.75`, `T* = 1.3141` (`Val F0.5 = 0.8754`, `P = 0.8998`, `R = 0.7900`, `Spec = 0.9120`).
@@ -220,10 +220,10 @@ Seluruh **Blok R1–R6** telah selesai dieksekusi, diaudit penuh lintas 3 Judge 
 * **Guard, Anti-Pemangkasan, & Biaya Transparan:** `0/37` penurunan VAP (`VAP: 0.6545 -> 0.7936`, rollback aktif `28/37`), preservasi paragraf **`48.59%`**, kata **`526.4 -> 506.1` (`-3.86%`)**, paragraf `5.43 -> 5.43`, Answer Relevance `0.8108`, CAR `50.0% (3/6)`, total token **`18,393.6`** (`decomposer 6,528.2`, `checker 0.0`), latensi `22.54 s`, Checker API **`USD 0.00`**, total komersial **`USD 1.56 / 100 artikel`** (vs API `USD 0.97`).
 * **Biaya OpenAI `v2.1` Riil:** **`$1.5294`** (`$1.4214` Batch #2 `gpt-6.2-sol` + `$0.1081` Sync fallback Judge 1 setelah Batch #1 `0/84` dibatalkan aman tanpa *double-billing*).
 
-### 8.2 Berkas Manuskrip Final (Identik Bit-for-Bit / SHA-256 — Pasca Polesan `v2.1-polish`)
-* **DOCX (`SHA-256: 14FCE26BE4422C546780AD3C7E28958EDD4213EC9FFE214984EADDFB18125621`):** `research/manuscript/Trainable_ACV_RAG_NusantaraClaim16K_JUTIF_Manuscript.docx` & `C:\Users\Farrel\Documents\everythingaboutdocs\Trainable_ACV_RAG_NusantaraClaim16K_JUTIF_Manuscript.docx`.
-* **PDF (`38` hal., `3.184.205` byte, `SHA-256: EBDB5EA0BA42B9B5BEB83C795F18200556297B1FEE7334A1C753F7ED12C7F20F`):** `research/manuscript/Trainable_ACV_RAG_NusantaraClaim16K_JUTIF_Manuscript.pdf` & `C:\Users\Farrel\Documents\everythingaboutdocs\Trainable_ACV_RAG_NusantaraClaim16K_JUTIF_Manuscript.pdf`.
-* **Statistik:** Abstract `224` kata, badan utama `10.797` kata, `55` OMML `<oMath>` (`Eq. 3` & `Eq. 8` seragam `(c_i, E_i)` dan `1 − p_SUP < τ_patch`), `9` tabel akademik (+ **Tabel 9** contoh kualitatif Indonesia & patch `H_B15`), `Algoritma 1`, `15` grafik 300 DPI, `50/50` referensi IEEE bijektif `[1]..[50]`, `0` token terlarang / `0` `dospem`.
+### 8.2 Berkas Manuskrip Final (Identik Bit-for-Bit / SHA-256 — Pasca `v2.1-layout` Anti-Split)
+* **DOCX (`SHA-256: 7166321E910AB608100953D02E09446EC641B224E367D16A4939642C66C0EBFF`):** `research/manuscript/Trainable_ACV_RAG_NusantaraClaim16K_JUTIF_Manuscript.docx` & `C:\Users\Farrel\Documents\everythingaboutdocs\Trainable_ACV_RAG_NusantaraClaim16K_JUTIF_Manuscript.docx`.
+* **PDF (`38` hal., `3.163.426` byte, `SHA-256: 5D2AB34CFE4854A06E567B058FC81FDFB8872E8FBD520711087100E5957A4983`):** `research/manuscript/Trainable_ACV_RAG_NusantaraClaim16K_JUTIF_Manuscript.pdf` & `C:\Users\Farrel\Documents\everythingaboutdocs\Trainable_ACV_RAG_NusantaraClaim16K_JUTIF_Manuscript.pdf`.
+* **Statistik & Audit Pagination:** Abstract `224` kata, badan utama `10.773` kata, `59` OMML `<oMath>` (`Eq. 3` & `Eq. 8` seragam `(c_i, E_i)` dan `1 − p_SUP < τ_patch`; `ci_Ei`, `f_theta_ci_Ei`, `k_classes`, `y_seq` atomik), `9` tabel akademik (+ **Tabel 9** contoh kualitatif Indonesia & patch `H_B15`), `Algoritma 1`, `15` grafik 300 DPI (`Figure 1` `5.80 in`), `50/50` referensi IEEE bijektif `[1]..[50]`, `0` token terlarang / `0` `dospem`, serta **`0` caption/tabel/catatan kaki/referensi/*lead-in* persamaan/rumus terpotong lintas halaman** (`p3` Fig. 1, `p9` Eq. 3, `p10` Eq. 6 utuh & Eq. 7 pindah utuh ke `p11`).
 
 ### 8.3 Panduan Unggah Manual Google Sheets Kit v3.0 (WAJIB Mode `RAW`!)
 1. **`research/results/human_eval_taskA_gold_test.csv` (`420` baris):** Terdapat **`136` baris `evidence_text` yang diawali tanda `=`** (markup Wikipedia) — **WAJIB** impor/tempel dalam mode **`RAW` / Teks Biasa** ke Google Sheets Kit v3.0 (`1--iO8JEaEhwDUKBF64pQYkrki08UAorXO_pVfvh0zCw`) agar tidak berubah menjadi `#ERROR!`.

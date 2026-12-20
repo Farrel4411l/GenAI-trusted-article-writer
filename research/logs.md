@@ -363,7 +363,15 @@ Seluruh **Blok R1–R6** dari [`research/REMEDIATION_AUDIT_AND_PLAN.md`](./REMED
      - **Build final terverifikasi (`38` hal., `3.184.205` byte, `10.797` kata badan utama, `55` OMML `<oMath>`, `FORB=[]`, `MISSING_REFS=[]`, Eq. 3 & Eq. 8 satu baris tengah bersih):**
        - `DOCX SHA-256`: `14FCE26BE4422C546780AD3C7E28958EDD4213EC9FFE214984EADDFB18125621` (`MATCH=True`)
        - `PDF  SHA-256`: `EBDB5EA0BA42B9B5BEB83C795F18200556297B1FEE7334A1C753F7ED12C7F20F` (`MATCH=True`)
+   * **Perbaikan Pagination & Anti-Split (`v2.1-layout`, `$0`, tanpa ubah eksperimen/gambar):**
+     - Menambahkan `keep_together=True` + `widow_control=True` pada *caption* gambar (`Figure 1–15`), *caption* dan catatan kaki `Note:` tabel (`Table 1–9`), seluruh baris tabel `keep_all` (termasuk baris terakhir agar `Note:` tidak pernah lepas ke halaman berikutnya), serta seluruh entri referensi IEEE `[1]..[50]`; `keep_together=True` pada blok `p_img` dan `widow_control=True` global pada paragraf *body*/*bullet*.
+     - Menambahkan 4 objek inline OMML atomik (`ci_Ei`, `f_theta_ci_Ei`, `k_classes`, `y_seq`) di `src/evaluation/jutif_omml_helpers.py`, memisahkan kalimat pengantar sebelum Eq. (4) & Eq. (7) dengan `keep_with_next=True` agar `y = (y_1, ..., y_L)` tidak terpotong lintas halaman, dan memasang `keep_with_next=True` pada seluruh *lead-in* **Eq. (1)–(8)**.
+     - Menyesuaikan lebar **`Figure 1`** menjadi `5.80 in` agar gambar dan *caption* lengkap 4 baris menyatu utuh pada halaman `3` (`1532`).
+     - Menambahkan fallback `try/except PermissionError` saat menyalin `OUT_REPO` di `src/evaluation/generate_jutif_manuscript.py`.
+     - **Build & audit penuh 38 halaman terverifikasi (`pymupdf` + inspeksi visual `p03, p09, p10, p16, p27, p29, p33`):** `224` kata abstrak, `10.773` kata badan utama, `59` OMML `<oMath>`, `9` tabel + `Algoritma 1` + `15` grafik 300 DPI, `50/50` referensi `[1]..[50]`, `0` token terlarang, **`0` caption/tabel/catatan kaki/referensi/*lead-in* persamaan/rumus terpotong lintas halaman** (`3.163.426` byte):
+       - `DOCX SHA-256`: `7166321E910AB608100953D02E09446EC641B224E367D16A4939642C66C0EBFF` (`MATCH=True`)
+       - `PDF  SHA-256`: `5D2AB34CFE4854A06E567B058FC81FDFB8872E8FBD520711087100E5957A4983` (`MATCH=True`)
 
 ### Pengingat Wajib
 * **Validasi Eksternal Manusia:** Klaim validasi eksternal **belum** ditambahkan ke `Introduction` karena Google Forms v3.0 belum diisi oleh rater eksternal. Unggah manual mode **`RAW`** ke Google Sheets Kit v3.0 untuk `human_eval_taskA_gold_test.csv` (`136` baris berawalan `=`) dan `human_eval_taskB_local_sheet.csv` (`24` pasang terbaru).
-* **Zero-Touch Production & Remote:** Commit lokal hanya di branch `research`; tidak melakukan push ke `origin` dan tidak menyentuh `main`, `docs_magang/`, `static/covers/`, `*_key.json`, atau `research/models/`.
+* **Zero-Touch Production & Remote:** Commit dan push dilakukan khusus pada branch `research` (sesuai izin eksplisit peneliti); `main`, `docs_magang/`, `static/covers/`, `*_key.json`, `research/models/`, dan `.env` tetap tidak disentuh.

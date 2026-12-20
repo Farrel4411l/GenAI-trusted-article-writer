@@ -260,6 +260,10 @@ INLINE_OMML: Dict[str, str] = {
     "T_star": _msup(_mr("T"), _mr("∗", plain=True)),
     "tau_patch": _msub(_mr("τ"), _mr("patch", plain=True)),
     "p_patch_cond": _mr("P", plain=True) + _mdelim(_mr("CONTRADICTED ∪ CULTURAL_OVERGEN", plain=True)) + _mr(" ≥ ") + _msub(_mr("τ"), _mr("patch", plain=True)),
+    "ci_Ei": _mdelim(_msub(_mr("c"), _mr("i")) + _mr(", ") + _msub(_mr("E"), _mr("i"))),
+    "f_theta_ci_Ei": _msub(_mr("f"), _mr("θ")) + _mdelim(_msub(_mr("c"), _mr("i")) + _mr(", ") + _msub(_mr("E"), _mr("i"))),
+    "k_classes": _mr("k ∈ {0, 1, 2, 3}"),
+    "y_seq": _mr("y = (") + _msub(_mr("y"), _mr("1")) + _mr(", …, ") + _msub(_mr("y"), _mr("L")) + _mr(")"),
     "r_bm25": _msub(_mr("r"), _mr("BM25", plain=True)) + _mdelim(_mr("q, d")),
     "r_dense": _msub(_mr("r"), _mr("dense", plain=True)) + _mdelim(_mr("q, d")),
     "y_t": _msub(_mr("y"), _mr("t")),
@@ -526,6 +530,8 @@ def add_academic_table(
     pcap.paragraph_format.space_after = Pt(3)
     pcap.paragraph_format.line_spacing = 1.10
     pcap.paragraph_format.keep_with_next = True
+    pcap.paragraph_format.keep_together = True
+    pcap.paragraph_format.widow_control = True
     add_rich_runs(pcap, f"**Table {table_num}.** {caption}", font_name="Times New Roman", size_pt=9.5)
 
     n_rows = 1 + len(rows)
@@ -605,7 +611,7 @@ def add_academic_table(
                 p.paragraph_format.space_after = Pt(1.5 if li == len(lines_in_cell) - 1 else 0.0)
                 p.paragraph_format.line_spacing = 1.06
                 p.alignment = WD_ALIGN_PARAGRAPH.LEFT if c_idx < align_right_from else WD_ALIGN_PARAGRAPH.CENTER
-                if (keep_all and r_idx < n_rows - 1) or (r_idx == 0) or (li < len(lines_in_cell) - 1):
+                if keep_all or (r_idx == 0) or (li < len(lines_in_cell) - 1):
                     p.paragraph_format.keep_with_next = True
                 add_rich_runs(
                     p,
@@ -623,6 +629,8 @@ def add_academic_table(
     pnote.paragraph_format.space_after = Pt(5.5)
     pnote.paragraph_format.line_spacing = 1.05
     pnote.paragraph_format.keep_with_next = False
+    pnote.paragraph_format.keep_together = True
+    pnote.paragraph_format.widow_control = True
     add_rich_runs(pnote, f"*Note:* {note_text}", font_name="Times New Roman", size_pt=8.8, color=MUTED_RGB)
 
 
@@ -704,6 +712,7 @@ def add_jutif_figure(doc, fig_num: int, img_path: str, caption: str, width_inche
     p_img.paragraph_format.space_before = Pt(8)
     p_img.paragraph_format.space_after = Pt(3)
     p_img.paragraph_format.keep_with_next = True  # NEVER separate figure from its caption!
+    p_img.paragraph_format.keep_together = True
     p_img.add_run().add_picture(img_path, width=Inches(width_inches))
 
     p_cap = doc.add_paragraph()
@@ -711,6 +720,8 @@ def add_jutif_figure(doc, fig_num: int, img_path: str, caption: str, width_inche
     p_cap.paragraph_format.space_before = Pt(0)
     p_cap.paragraph_format.space_after = Pt(6)
     p_cap.paragraph_format.line_spacing = 1.08
+    p_cap.paragraph_format.keep_together = True
+    p_cap.paragraph_format.widow_control = True
     add_rich_runs(p_cap, f"**Figure {fig_num}.** {caption}", font_name="Times New Roman", size_pt=9.5)
 
 
