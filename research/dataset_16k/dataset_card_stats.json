@@ -1,54 +1,132 @@
 {
+  "version": "v2",
   "splits": {
     "train": {
       "count": 12000,
-      "unique_topics": 166,
+      "unique_topics": 165,
       "labels": {
         "SUPPORTED": 6000,
-        "CONTRADICTED": 1207,
-        "UNSUPPORTED": 4159,
-        "CULTURAL_OVERGEN": 634
+        "UNSUPPORTED": 4269,
+        "CONTRADICTED": 1132,
+        "CULTURAL_OVERGEN": 599
       },
       "source_origins": {
-        "natural_llm": 10472,
-        "hard_negative_contradicted": 560,
-        "hard_negative_cultural_overgen": 560,
-        "hard_negative_unsupported": 408
+        "natural_llm": 10084,
+        "counter_shortcut_supported_short_v2": 271,
+        "hard_negative_cultural_overgen_v2": 525,
+        "hard_negative_contradicted_v2": 546,
+        "hard_negative_unsupported_v2": 430,
+        "counter_shortcut_supported_v2": 144
       }
     },
     "val": {
       "count": 2000,
       "unique_topics": 28,
       "labels": {
-        "CONTRADICTED": 219,
         "SUPPORTED": 1000,
-        "UNSUPPORTED": 674,
-        "CULTURAL_OVERGEN": 107
+        "CONTRADICTED": 209,
+        "UNSUPPORTED": 687,
+        "CULTURAL_OVERGEN": 104
       },
       "source_origins": {
-        "hard_negative_contradicted": 100,
-        "natural_llm": 1724,
-        "hard_negative_cultural_overgen": 100,
-        "hard_negative_unsupported": 76
+        "natural_llm": 1675,
+        "hard_negative_contradicted_v2": 94,
+        "hard_negative_cultural_overgen_v2": 94,
+        "hard_negative_unsupported_v2": 66,
+        "counter_shortcut_supported_short_v2": 49,
+        "counter_shortcut_supported_v2": 22
       }
     },
     "test": {
       "count": 2000,
-      "unique_topics": 36,
+      "unique_topics": 37,
       "labels": {
-        "UNSUPPORTED": 546,
         "SUPPORTED": 1000,
-        "CONTRADICTED": 303,
-        "CULTURAL_OVERGEN": 151
+        "UNSUPPORTED": 510,
+        "CONTRADICTED": 354,
+        "CULTURAL_OVERGEN": 136
       },
       "source_origins": {
-        "natural_llm": 1664,
-        "hard_negative_unsupported": 56,
-        "hard_negative_contradicted": 140,
-        "hard_negative_cultural_overgen": 140
+        "natural_llm": 1598,
+        "counter_shortcut_supported_v2": 28,
+        "hard_negative_contradicted_v2": 132,
+        "hard_negative_unsupported_v2": 45,
+        "hard_negative_cultural_overgen_v2": 128,
+        "counter_shortcut_supported_short_v2": 69
       }
     }
   },
   "total_rows": 16000,
-  "topic_leakage_count": 0
+  "topic_leakage_count": 0,
+  "url_leakage_count": 0,
+  "evidence_leakage_count": 0,
+  "exact_duplicate_count": 0,
+  "label_conflict_count": 0,
+  "dropped_cliche_overgen": 0,
+  "prep_clean_stats": {
+    "conflict_pairs": 6,
+    "conflict_rows_dropped": 12,
+    "exact_dup_dropped": 163,
+    "cross_split_claim_dropped": 50
+  },
+  "final_clean_stats": {
+    "conflict_pairs": 73,
+    "conflict_rows_dropped": 147,
+    "exact_dup_dropped": 9,
+    "cross_split_claim_dropped": 0
+  },
+  "universal_quantifier_rates": {
+    "train": {
+      "SUPPORTED": {
+        "hits": 95,
+        "total": 6000,
+        "pct": 1.58
+      },
+      "UNSUPPORTED": {
+        "hits": 143,
+        "total": 4269,
+        "pct": 3.35
+      },
+      "CONTRADICTED": {
+        "hits": 35,
+        "total": 1132,
+        "pct": 3.09
+      },
+      "CULTURAL_OVERGEN": {
+        "hits": 20,
+        "total": 599,
+        "pct": 3.34
+      }
+    },
+    "test": {
+      "SUPPORTED": {
+        "hits": 9,
+        "total": 1000,
+        "pct": 0.9
+      },
+      "UNSUPPORTED": {
+        "hits": 25,
+        "total": 510,
+        "pct": 4.9
+      },
+      "CONTRADICTED": {
+        "hits": 8,
+        "total": 354,
+        "pct": 2.26
+      },
+      "CULTURAL_OVERGEN": {
+        "hits": 1,
+        "total": 136,
+        "pct": 0.74
+      }
+    }
+  },
+  "gate_v2_1_tfidf_claim_only": {
+    "4c_acc": 0.607,
+    "4c_macro_f1": 0.5115,
+    "bin_macro_f1": 0.7105,
+    "cultural_overgen_p": 0.3892,
+    "cultural_overgen_r": 0.5809,
+    "cultural_overgen_f1": 0.4661
+  }
 }

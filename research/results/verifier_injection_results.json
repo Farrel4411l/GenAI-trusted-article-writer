@@ -3,11 +3,11 @@
   "note_text_mode": "heldout_claims_plus_deterministic_url_guard",
   "models": {
     "indobert_base": {
-      "accuracy": 0.88,
-      "precision": 0.8878,
-      "recall_sensitivity": 0.87,
-      "specificity": 0.89,
-      "f1_score": 0.8788,
+      "accuracy": 0.835,
+      "precision": 0.8851,
+      "recall_sensitivity": 0.77,
+      "specificity": 0.9,
+      "f1_score": 0.8235,
       "recall_by_category": {
         "unsupported_detail": {
           "count": 25,
@@ -16,13 +16,13 @@
         },
         "entity_or_numeric_contradicted": {
           "count": 25,
-          "caught": 15,
-          "recall": 0.6
+          "caught": 9,
+          "recall": 0.36
         },
         "cultural_overgeneralization": {
           "count": 25,
-          "caught": 25,
-          "recall": 1.0
+          "caught": 21,
+          "recall": 0.84
         },
         "citation_tamper": {
           "count": 25,
@@ -30,29 +30,29 @@
           "recall": 1.0
         }
       },
-      "ms_per_case": 3.31
+      "ms_per_case": 4.93
     },
     "indobert_large": {
-      "accuracy": 0.87,
-      "precision": 0.8854,
-      "recall_sensitivity": 0.85,
-      "specificity": 0.89,
-      "f1_score": 0.8673,
+      "accuracy": 0.82,
+      "precision": 0.8478,
+      "recall_sensitivity": 0.78,
+      "specificity": 0.86,
+      "f1_score": 0.8125,
       "recall_by_category": {
         "unsupported_detail": {
           "count": 25,
-          "caught": 22,
-          "recall": 0.88
+          "caught": 23,
+          "recall": 0.92
         },
         "entity_or_numeric_contradicted": {
           "count": 25,
-          "caught": 13,
-          "recall": 0.52
+          "caught": 8,
+          "recall": 0.32
         },
         "cultural_overgeneralization": {
           "count": 25,
-          "caught": 25,
-          "recall": 1.0
+          "caught": 22,
+          "recall": 0.88
         },
         "citation_tamper": {
           "count": 25,
@@ -60,19 +60,19 @@
           "recall": 1.0
         }
       },
-      "ms_per_case": 9.14
+      "ms_per_case": 8.99
     },
     "xlmr_base": {
-      "accuracy": 0.84,
-      "precision": 0.84,
-      "recall_sensitivity": 0.84,
-      "specificity": 0.84,
-      "f1_score": 0.84,
+      "accuracy": 0.855,
+      "precision": 0.8737,
+      "recall_sensitivity": 0.83,
+      "specificity": 0.88,
+      "f1_score": 0.8513,
       "recall_by_category": {
         "unsupported_detail": {
           "count": 25,
-          "caught": 22,
-          "recall": 0.88
+          "caught": 23,
+          "recall": 0.92
         },
         "entity_or_numeric_contradicted": {
           "count": 25,
@@ -81,8 +81,8 @@
         },
         "cultural_overgeneralization": {
           "count": 25,
-          "caught": 25,
-          "recall": 1.0
+          "caught": 23,
+          "recall": 0.92
         },
         "citation_tamper": {
           "count": 25,
@@ -90,29 +90,29 @@
           "recall": 1.0
         }
       },
-      "ms_per_case": 3.65
+      "ms_per_case": 3.78
     },
     "mdeberta_v3_base": {
-      "accuracy": 0.895,
-      "precision": 0.9072,
-      "recall_sensitivity": 0.88,
-      "specificity": 0.91,
-      "f1_score": 0.8934,
+      "accuracy": 0.885,
+      "precision": 0.914,
+      "recall_sensitivity": 0.85,
+      "specificity": 0.92,
+      "f1_score": 0.8808,
       "recall_by_category": {
         "unsupported_detail": {
           "count": 25,
-          "caught": 22,
-          "recall": 0.88
+          "caught": 23,
+          "recall": 0.92
         },
         "entity_or_numeric_contradicted": {
           "count": 25,
-          "caught": 16,
-          "recall": 0.64
+          "caught": 13,
+          "recall": 0.52
         },
         "cultural_overgeneralization": {
           "count": 25,
-          "caught": 25,
-          "recall": 1.0
+          "caught": 24,
+          "recall": 0.96
         },
         "citation_tamper": {
           "count": 25,
@@ -120,7 +120,7 @@
           "recall": 1.0
         }
       },
-      "ms_per_case": 14.48
+      "ms_per_case": 14.55
     }
   }
 }

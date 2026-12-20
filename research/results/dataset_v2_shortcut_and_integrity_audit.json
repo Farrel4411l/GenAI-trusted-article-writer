@@ -1,0 +1,584 @@
+{
+  "integrity": {
+    "counts": {
+      "train": 12000,
+      "val": 2000,
+      "test": 2000
+    },
+    "unique_topics": {
+      "train": 165,
+      "val": 28,
+      "test": 37
+    },
+    "topic_overlap": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    },
+    "url_overlap": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    },
+    "evidence_overlap": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    },
+    "exact_duplicate_rows": 0,
+    "label_conflict_pairs": 0
+  },
+  "universal_quantifier_balance": {
+    "train": {
+      "SUPPORTED": {
+        "all": {
+          "hits": 95,
+          "n": 6000,
+          "pct": 1.58
+        },
+        "natural": {
+          "hits": 85,
+          "n": 5585,
+          "pct": 1.52
+        },
+        "synthetic": {
+          "hits": 10,
+          "n": 415,
+          "pct": 2.41
+        }
+      },
+      "UNSUPPORTED": {
+        "all": {
+          "hits": 143,
+          "n": 4269,
+          "pct": 3.35
+        },
+        "natural": {
+          "hits": 132,
+          "n": 3839,
+          "pct": 3.44
+        },
+        "synthetic": {
+          "hits": 11,
+          "n": 430,
+          "pct": 2.56
+        }
+      },
+      "CONTRADICTED": {
+        "all": {
+          "hits": 35,
+          "n": 1132,
+          "pct": 3.09
+        },
+        "natural": {
+          "hits": 24,
+          "n": 586,
+          "pct": 4.1
+        },
+        "synthetic": {
+          "hits": 11,
+          "n": 546,
+          "pct": 2.01
+        }
+      },
+      "CULTURAL_OVERGEN": {
+        "all": {
+          "hits": 20,
+          "n": 599,
+          "pct": 3.34
+        },
+        "natural": {
+          "hits": 11,
+          "n": 74,
+          "pct": 14.86
+        },
+        "synthetic": {
+          "hits": 9,
+          "n": 525,
+          "pct": 1.71
+        }
+      }
+    },
+    "test": {
+      "SUPPORTED": {
+        "all": {
+          "hits": 9,
+          "n": 1000,
+          "pct": 0.9
+        },
+        "natural": {
+          "hits": 9,
+          "n": 903,
+          "pct": 1.0
+        },
+        "synthetic": {
+          "hits": 0,
+          "n": 97,
+          "pct": 0.0
+        }
+      },
+      "UNSUPPORTED": {
+        "all": {
+          "hits": 25,
+          "n": 510,
+          "pct": 4.9
+        },
+        "natural": {
+          "hits": 24,
+          "n": 465,
+          "pct": 5.16
+        },
+        "synthetic": {
+          "hits": 1,
+          "n": 45,
+          "pct": 2.22
+        }
+      },
+      "CONTRADICTED": {
+        "all": {
+          "hits": 8,
+          "n": 354,
+          "pct": 2.26
+        },
+        "natural": {
+          "hits": 8,
+          "n": 222,
+          "pct": 3.6
+        },
+        "synthetic": {
+          "hits": 0,
+          "n": 132,
+          "pct": 0.0
+        }
+      },
+      "CULTURAL_OVERGEN": {
+        "all": {
+          "hits": 1,
+          "n": 136,
+          "pct": 0.74
+        },
+        "natural": {
+          "hits": 1,
+          "n": 8,
+          "pct": 12.5
+        },
+        "synthetic": {
+          "hits": 0,
+          "n": 128,
+          "pct": 0.0
+        }
+      }
+    }
+  },
+  "tfidf_claim_only_probe": {
+    "4c_acc": 0.607,
+    "4c_macro_f1": 0.5115,
+    "bin_macro_f1": 0.7105,
+    "per_class": {
+      "SUPPORTED": {
+        "precision": 0.7103,
+        "recall": 0.711,
+        "f1": 0.7106,
+        "nat_recall": 0.7342,
+        "nat_n": 903,
+        "syn_recall": 0.4948,
+        "syn_n": 97
+      },
+      "UNSUPPORTED": {
+        "precision": 0.5759,
+        "recall": 0.7137,
+        "f1": 0.6375,
+        "nat_recall": 0.686,
+        "nat_n": 465,
+        "syn_recall": 1.0,
+        "syn_n": 45
+      },
+      "CONTRADICTED": {
+        "precision": 0.3659,
+        "recall": 0.1695,
+        "f1": 0.2317,
+        "nat_recall": 0.1396,
+        "nat_n": 222,
+        "syn_recall": 0.2197,
+        "syn_n": 132
+      },
+      "CULTURAL_OVERGEN": {
+        "precision": 0.3892,
+        "recall": 0.5809,
+        "f1": 0.4661,
+        "nat_recall": 0.625,
+        "nat_n": 8,
+        "syn_recall": 0.5781,
+        "syn_n": 128
+      }
+    }
+  },
+  "neural_slices_and_zero_evidence_probe": {
+    "zeroshot_mdeberta_xnli": {
+      "all_test": {
+        "n": 2000,
+        "3c_macro_f1": 0.5863,
+        "bin_macro_f1": 0.6895,
+        "bin_acc": 0.691
+      },
+      "natural_only": {
+        "n": 1598,
+        "3c_macro_f1": 0.5257,
+        "bin_macro_f1": 0.6607,
+        "bin_acc": 0.6715
+      },
+      "synthetic_only": {
+        "n": 402,
+        "3c_macro_f1": 0.62,
+        "bin_macro_f1": 0.7329,
+        "bin_acc": 0.7687
+      }
+    },
+    "indobert_base": {
+      "all_test": {
+        "n": 2000,
+        "4c_acc": 0.716,
+        "4c_macro_f1": 0.6059,
+        "bin_macro_f1": 0.7968,
+        "bin_acc": 0.798
+      },
+      "natural_only": {
+        "n": 1598,
+        "4c_acc": 0.7378,
+        "4c_macro_f1": 0.4662,
+        "bin_macro_f1": 0.797,
+        "bin_acc": 0.8029
+      },
+      "synthetic_only": {
+        "n": 402,
+        "4c_acc": 0.6294,
+        "4c_macro_f1": 0.6404,
+        "bin_macro_f1": 0.7566,
+        "bin_acc": 0.7786
+      },
+      "claim_only_empty_evidence": {
+        "n": 2000,
+        "4c_acc": 0.422,
+        "4c_macro_f1": 0.3459,
+        "bin_macro_f1": 0.5522,
+        "bin_acc": 0.604
+      },
+      "per_class": {
+        "SUPPORTED": {
+          "full_f1": 0.8123,
+          "full_recall": 0.874,
+          "empty_f1": 0.4,
+          "empty_recall": 0.264,
+          "nat_n": 903,
+          "nat_full_recall": 0.8616,
+          "nat_empty_recall": 0.2791,
+          "syn_n": 97,
+          "syn_full_recall": 0.9897,
+          "syn_empty_recall": 0.1237
+        },
+        "UNSUPPORTED": {
+          "full_f1": 0.7635,
+          "full_recall": 0.8039,
+          "empty_f1": 0.5104,
+          "empty_recall": 0.9843,
+          "nat_n": 465,
+          "nat_full_recall": 0.7849,
+          "nat_empty_recall": 0.9828,
+          "syn_n": 45,
+          "syn_full_recall": 1.0,
+          "syn_empty_recall": 1.0
+        },
+        "CONTRADICTED": {
+          "full_f1": 0.3146,
+          "full_recall": 0.2373,
+          "empty_f1": 0.2026,
+          "empty_recall": 0.1554,
+          "nat_n": 222,
+          "nat_full_recall": 0.1577,
+          "nat_empty_recall": 0.1036,
+          "syn_n": 132,
+          "syn_full_recall": 0.3712,
+          "syn_empty_recall": 0.2424
+        },
+        "CULTURAL_OVERGEN": {
+          "full_f1": 0.5333,
+          "full_recall": 0.4706,
+          "empty_f1": 0.2706,
+          "empty_recall": 0.1691,
+          "nat_n": 8,
+          "nat_full_recall": 0.125,
+          "nat_empty_recall": 0.125,
+          "syn_n": 128,
+          "syn_full_recall": 0.4922,
+          "syn_empty_recall": 0.1719
+        }
+      },
+      "nat_cultural_overgen_binary_caught": "6/8",
+      "nat_cultural_overgen_full_preds": {
+        "UNSUPPORTED": 5,
+        "SUPPORTED": 2,
+        "CULTURAL_OVERGEN": 1
+      }
+    },
+    "indobert_large": {
+      "all_test": {
+        "n": 2000,
+        "4c_acc": 0.7375,
+        "4c_macro_f1": 0.6428,
+        "bin_macro_f1": 0.8164,
+        "bin_acc": 0.817
+      },
+      "natural_only": {
+        "n": 1598,
+        "4c_acc": 0.7478,
+        "4c_macro_f1": 0.4885,
+        "bin_macro_f1": 0.8094,
+        "bin_acc": 0.8141
+      },
+      "synthetic_only": {
+        "n": 402,
+        "4c_acc": 0.6965,
+        "4c_macro_f1": 0.7063,
+        "bin_macro_f1": 0.8043,
+        "bin_acc": 0.8284
+      },
+      "claim_only_empty_evidence": {
+        "n": 2000,
+        "4c_acc": 0.5635,
+        "4c_macro_f1": 0.4683,
+        "bin_macro_f1": 0.6673,
+        "bin_acc": 0.6695
+      },
+      "per_class": {
+        "SUPPORTED": {
+          "full_f1": 0.8267,
+          "full_recall": 0.873,
+          "empty_f1": 0.6406,
+          "empty_recall": 0.589,
+          "nat_n": 903,
+          "nat_full_recall": 0.8605,
+          "nat_empty_recall": 0.6024,
+          "syn_n": 97,
+          "syn_full_recall": 0.9897,
+          "syn_empty_recall": 0.4639
+        },
+        "UNSUPPORTED": {
+          "full_f1": 0.786,
+          "full_recall": 0.8353,
+          "empty_f1": 0.6411,
+          "empty_recall": 0.851,
+          "nat_n": 465,
+          "nat_full_recall": 0.8194,
+          "nat_empty_recall": 0.8387,
+          "syn_n": 45,
+          "syn_full_recall": 1.0,
+          "syn_empty_recall": 0.9778
+        },
+        "CONTRADICTED": {
+          "full_f1": 0.3743,
+          "full_recall": 0.2966,
+          "empty_f1": 0.1946,
+          "empty_recall": 0.1525,
+          "nat_n": 222,
+          "nat_full_recall": 0.1577,
+          "nat_empty_recall": 0.1261,
+          "syn_n": 132,
+          "syn_full_recall": 0.5303,
+          "syn_empty_recall": 0.197
+        },
+        "CULTURAL_OVERGEN": {
+          "full_f1": 0.5844,
+          "full_recall": 0.5221,
+          "empty_f1": 0.3968,
+          "empty_recall": 0.3676,
+          "nat_n": 8,
+          "nat_full_recall": 0.25,
+          "nat_empty_recall": 0.5,
+          "syn_n": 128,
+          "syn_full_recall": 0.5391,
+          "syn_empty_recall": 0.3594
+        }
+      },
+      "nat_cultural_overgen_binary_caught": "7/8",
+      "nat_cultural_overgen_full_preds": {
+        "UNSUPPORTED": 4,
+        "CULTURAL_OVERGEN": 2,
+        "CONTRADICTED": 1,
+        "SUPPORTED": 1
+      }
+    },
+    "xlmr_base": {
+      "all_test": {
+        "n": 2000,
+        "4c_acc": 0.7285,
+        "4c_macro_f1": 0.6397,
+        "bin_macro_f1": 0.8139,
+        "bin_acc": 0.8145
+      },
+      "natural_only": {
+        "n": 1598,
+        "4c_acc": 0.7347,
+        "4c_macro_f1": 0.4981,
+        "bin_macro_f1": 0.8012,
+        "bin_acc": 0.8066
+      },
+      "synthetic_only": {
+        "n": 402,
+        "4c_acc": 0.704,
+        "4c_macro_f1": 0.7263,
+        "bin_macro_f1": 0.8184,
+        "bin_acc": 0.8458
+      },
+      "claim_only_empty_evidence": {
+        "n": 2000,
+        "4c_acc": 0.4935,
+        "4c_macro_f1": 0.4241,
+        "bin_macro_f1": 0.6231,
+        "bin_acc": 0.642
+      },
+      "per_class": {
+        "SUPPORTED": {
+          "full_f1": 0.8241,
+          "full_recall": 0.869,
+          "empty_f1": 0.5387,
+          "empty_recall": 0.418,
+          "nat_n": 903,
+          "nat_full_recall": 0.8605,
+          "nat_empty_recall": 0.4474,
+          "syn_n": 97,
+          "syn_full_recall": 0.9485,
+          "syn_empty_recall": 0.1443
+        },
+        "UNSUPPORTED": {
+          "full_f1": 0.7666,
+          "full_recall": 0.7922,
+          "empty_f1": 0.5548,
+          "empty_recall": 0.9078,
+          "nat_n": 465,
+          "nat_full_recall": 0.772,
+          "nat_empty_recall": 0.8989,
+          "syn_n": 45,
+          "syn_full_recall": 1.0,
+          "syn_empty_recall": 1.0
+        },
+        "CONTRADICTED": {
+          "full_f1": 0.3489,
+          "full_recall": 0.274,
+          "empty_f1": 0.1649,
+          "empty_recall": 0.1102,
+          "nat_n": 222,
+          "nat_full_recall": 0.1532,
+          "nat_empty_recall": 0.0676,
+          "syn_n": 132,
+          "syn_full_recall": 0.4773,
+          "syn_empty_recall": 0.1818
+        },
+        "CULTURAL_OVERGEN": {
+          "full_f1": 0.6192,
+          "full_recall": 0.6397,
+          "empty_f1": 0.4379,
+          "empty_recall": 0.4926,
+          "nat_n": 8,
+          "nat_full_recall": 0.5,
+          "nat_empty_recall": 0.375,
+          "syn_n": 128,
+          "syn_full_recall": 0.6484,
+          "syn_empty_recall": 0.5
+        }
+      },
+      "nat_cultural_overgen_binary_caught": "6/8",
+      "nat_cultural_overgen_full_preds": {
+        "UNSUPPORTED": 2,
+        "CULTURAL_OVERGEN": 4,
+        "SUPPORTED": 2
+      }
+    },
+    "mdeberta_v3_base": {
+      "all_test": {
+        "n": 2000,
+        "4c_acc": 0.7515,
+        "4c_macro_f1": 0.6718,
+        "bin_macro_f1": 0.8286,
+        "bin_acc": 0.829
+      },
+      "natural_only": {
+        "n": 1598,
+        "4c_acc": 0.7491,
+        "4c_macro_f1": 0.4885,
+        "bin_macro_f1": 0.812,
+        "bin_acc": 0.8173
+      },
+      "synthetic_only": {
+        "n": 402,
+        "4c_acc": 0.7612,
+        "4c_macro_f1": 0.7695,
+        "bin_macro_f1": 0.8461,
+        "bin_acc": 0.8756
+      },
+      "claim_only_empty_evidence": {
+        "n": 2000,
+        "4c_acc": 0.4995,
+        "4c_macro_f1": 0.3843,
+        "bin_macro_f1": 0.6288,
+        "bin_acc": 0.6395
+      },
+      "per_class": {
+        "SUPPORTED": {
+          "full_f1": 0.8365,
+          "full_recall": 0.875,
+          "empty_f1": 0.5659,
+          "empty_recall": 0.47,
+          "nat_n": 903,
+          "nat_full_recall": 0.8715,
+          "nat_empty_recall": 0.4828,
+          "syn_n": 97,
+          "syn_full_recall": 0.9072,
+          "syn_empty_recall": 0.3505
+        },
+        "UNSUPPORTED": {
+          "full_f1": 0.7754,
+          "full_recall": 0.8392,
+          "empty_f1": 0.5497,
+          "empty_recall": 0.9333,
+          "nat_n": 465,
+          "nat_full_recall": 0.8237,
+          "nat_empty_recall": 0.9269,
+          "syn_n": 45,
+          "syn_full_recall": 1.0,
+          "syn_empty_recall": 1.0
+        },
+        "CONTRADICTED": {
+          "full_f1": 0.427,
+          "full_recall": 0.3305,
+          "empty_f1": 0.0867,
+          "empty_recall": 0.048,
+          "nat_n": 222,
+          "nat_full_recall": 0.1081,
+          "nat_empty_recall": 0.0315,
+          "syn_n": 132,
+          "syn_full_recall": 0.7045,
+          "syn_empty_recall": 0.0758
+        },
+        "CULTURAL_OVERGEN": {
+          "full_f1": 0.6484,
+          "full_recall": 0.6103,
+          "empty_f1": 0.3349,
+          "empty_recall": 0.2647,
+          "nat_n": 8,
+          "nat_full_recall": 0.375,
+          "nat_empty_recall": 0.125,
+          "syn_n": 128,
+          "syn_full_recall": 0.625,
+          "syn_empty_recall": 0.2734
+        }
+      },
+      "nat_cultural_overgen_binary_caught": "7/8",
+      "nat_cultural_overgen_full_preds": {
+        "UNSUPPORTED": 3,
+        "CULTURAL_OVERGEN": 3,
+        "SUPPORTED": 1,
+        "CONTRADICTED": 1
+      }
+    }
+  }
+}

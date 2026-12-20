@@ -271,6 +271,45 @@ def analyze_ablation_statistics(
     print(json.dumps(report, indent=2, ensure_ascii=False))
 
 
+def _build_blind_pair_record(
+    rec_left: Dict[str, Any],
+    rec_right: Dict[str, Any],
+    arm_left: str,
+    arm_right: str,
+    swap: bool,
+) -> tuple[Dict[str, Any], Dict[str, Any]]:
+    """Builds one blinded A-vs-B comparison row and its private unblinding key."""
+    art_a, arm_a = (rec_right, arm_right) if swap else (rec_left, arm_left)
+    art_b, arm_b = (rec_left, arm_left) if swap else (rec_right, arm_right)
+    tid = rec_right["topic_id"]
+    row = {
+        "topic_id": tid,
+        "genre": rec_right["genre"],
+        "topic": rec_right["topic"],
+        "ground_truth_context": rec_right["retrieved_context"],
+        "article_A": art_a["draft_final"],
+        "article_B": art_b["draft_final"],
+        "rater1_A_factual_1to5": "",
+        "rater1_A_fluency_1to5": "",
+        "rater1_A_citation_1to5": "",
+        "rater1_A_decision": "",
+        "rater1_B_factual_1to5": "",
+        "rater1_B_fluency_1to5": "",
+        "rater1_B_citation_1to5": "",
+        "rater1_B_decision": "",
+        "rater2_A_factual_1to5": "",
+        "rater2_A_fluency_1to5": "",
+        "rater2_A_citation_1to5": "",
+        "rater2_A_decision": "",
+        "rater2_B_factual_1to5": "",
+        "rater2_B_fluency_1to5": "",
+        "rater2_B_citation_1to5": "",
+        "rater2_B_decision": "",
+    }
+    key = {"topic_id": tid, "article_A_arm": arm_a, "article_B_arm": arm_b}
+    return row, key
+
+
 def generate_blind_human_eval_sheet(
     runs_jsonl: str = os.path.join(RESULTS_DIR, "ablation_runs.jsonl"),
     out_csv: str = os.path.join(RESULTS_DIR, "human_eval_blind_sheet.csv"),
@@ -300,43 +339,88 @@ def generate_blind_human_eval_sheet(
     sheet_rows = []
     answer_key = []
     for tid in selected_ids:
-        r_l = by_topic[tid][arm_left]
-        r_r = by_topic[tid][arm_right]
-        swap = random.choice([True, False])
-        art_a, arm_a = (r_r, arm_right) if swap else (r_l, arm_left)
-        art_b, arm_b = (r_l, arm_left) if swap else (r_r, arm_right)
-
-        sheet_rows.append({
-            "topic_id": tid,
-            "genre": r_r["genre"],
-            "topic": r_r["topic"],
-            "ground_truth_context": r_r["retrieved_context"],
-            "article_A": art_a["draft_final"],
-            "article_B": art_b["draft_final"],
-            "rater1_A_factual_1to5": "",
-            "rater1_A_fluency_1to5": "",
-            "rater1_A_citation_1to5": "",
-            "rater1_A_decision": "",
-            "rater1_B_factual_1to5": "",
-            "rater1_B_fluency_1to5": "",
-            "rater1_B_citation_1to5": "",
-            "rater1_B_decision": "",
-            "rater2_A_factual_1to5": "",
-            "rater2_A_fluency_1to5": "",
-            "rater2_A_citation_1to5": "",
-            "rater2_A_decision": "",
-            "rater2_B_factual_1to5": "",
-            "rater2_B_fluency_1to5": "",
-            "rater2_B_citation_1to5": "",
-            "rater2_B_decision": "",
-        })
-        answer_key.append({"topic_id": tid, "article_A_arm": arm_a, "article_B_arm": arm_b})
+        row, key = _build_blind_pair_record(
+            by_topic[tid][arm_left],
+            by_topic[tid][arm_right],
+            arm_left,
+            arm_right,
+            swap=random.choice([True, False]),
+        )
+        sheet_rows.append(row)
+        answer_key.append(key)
 
     os.makedirs(os.path.dirname(out_csv), exist_ok=True)
     pd.DataFrame(sheet_rows).to_csv(out_csv, index=False)
     with open(key_json, "w", encoding="utf-8") as kf:
         json.dump(answer_key, kf, indent=2)
     print(f"Generated blind human eval sheet ({len(sheet_rows)} pairs: {arm_left} vs {arm_right}) -> {out_csv}")
+
+
+def generate_blind_taskb_local_sheet(
+    local_jsonl: str = os.path.join(RESULTS_DIR, "s3_local_end2end.jsonl"),
+    ablation_jsonl: str = os.path.join(RESULTS_DIR, "ablation_runs.jsonl"),
+    out_csv: str = os.path.join(RESULTS_DIR, "human_eval_taskB_local_sheet.csv"),
+    key_json: str = os.path.join(RESULTS_DIR, "human_eval_taskB_local_key.json"),
+    sample_n: int = 24,
+    seed: int = 42,
+) -> None:
+    """Builds 24 stratified held-out blind pairs comparing S3-Surgical-Local vs S3-Prose."""
+    if not os.path.isfile(local_jsonl) or not os.path.isfile(ablation_jsonl):
+        raise FileNotFoundError(f"File tidak ditemukan: {local_jsonl} atau {ablation_jsonl}")
+
+    with open(ablation_jsonl, "r", encoding="utf-8") as f:
+        prose_by_tid = {
+            r["topic_id"]: r
+            for r in (json.loads(line) for line in f if line.strip())
+            if r.get("system_arm") == "S3-Prose"
+        }
+
+    with open(local_jsonl, "r", encoding="utf-8") as f:
+        local_runs = [json.loads(line) for line in f if line.strip()]
+
+    # Restrict to pairs with identical retrieved_context so both articles share one ground truth.
+    by_genre: Dict[str, List[tuple[Dict[str, Any], Dict[str, Any]]]] = {}
+    for rec_local in local_runs:
+        tid = rec_local["topic_id"]
+        rec_prose = prose_by_tid.get(tid)
+        if not rec_prose or rec_local["retrieved_context"] != rec_prose["retrieved_context"]:
+            continue
+        by_genre.setdefault(rec_local["genre"], []).append((rec_prose, rec_local))
+
+    rng = random.Random(seed)
+    per_genre = max(1, sample_n // max(1, len(by_genre)))
+    strata_rank = {"counterfactual": 0, "multi_hop": 1, "long_tail": 2, "head": 3}
+
+    picked: List[tuple[Dict[str, Any], Dict[str, Any]]] = []
+    for genre in sorted(by_genre):
+        pool = list(by_genre[genre])
+        rng.shuffle(pool)
+        pool.sort(key=lambda pair: strata_rank.get(pair[1].get("strata", "head"), 9))
+        picked.extend(pool[:per_genre])
+
+    rng.shuffle(picked)
+    picked = picked[:sample_n]
+
+    half = len(picked) // 2
+    swaps = [True] * half + [False] * (len(picked) - half)
+    rng.shuffle(swaps)
+
+    sheet_rows = []
+    answer_key = []
+    for (rec_prose, rec_local), swap in zip(picked, swaps):
+        row, key = _build_blind_pair_record(
+            rec_prose, rec_local, "S3-Prose", "S3-Surgical-Local", swap=swap
+        )
+        key["strata"] = rec_local.get("strata")
+        key["split"] = rec_local.get("split")
+        sheet_rows.append(row)
+        answer_key.append(key)
+
+    os.makedirs(os.path.dirname(out_csv), exist_ok=True)
+    pd.DataFrame(sheet_rows).to_csv(out_csv, index=False)
+    with open(key_json, "w", encoding="utf-8") as kf:
+        json.dump(answer_key, kf, indent=2, ensure_ascii=False)
+    print(f"Generated Task B-Local blind sheet ({len(sheet_rows)} held-out pairs: S3-Prose vs S3-Surgical-Local) -> {out_csv}")
 
 
 def compute_human_irr(
@@ -441,14 +525,21 @@ def generate_task_a_claim_sheet(
 
 def compute_human_irr_v3(
     task_a_csv: str = os.path.join(RESULTS_DIR, "human_eval_taskA_gold_test.csv"),
+    task_b_api_csv: str = os.path.join(RESULTS_DIR, "human_eval_blind_sheet.csv"),
+    task_b_api_key: str = os.path.join(RESULTS_DIR, "human_eval_key.json"),
+    task_b_local_csv: str = os.path.join(RESULTS_DIR, "human_eval_taskB_local_sheet.csv"),
+    task_b_local_key: str = os.path.join(RESULTS_DIR, "human_eval_taskB_local_key.json"),
     task_c_csv: str = os.path.join(RESULTS_DIR, "human_eval_taskC_subgenre.csv"),
     task_c_key: str = os.path.join(RESULTS_DIR, "human_eval_taskC_key.json"),
 ) -> None:
-    """Computes v3.0 Human Re-Validation metrics (Task A Gold 4-Class & Task C Sub-Genre)."""
+    """Computes v3.0 Human Re-Validation metrics (Task A Gold, Task B API/Local, & Task C)."""
     if os.path.isfile(task_a_csv):
         da = pd.read_csv(task_a_csv)
-        col_r1 = "rater_label_SUPPORTED_UNSUPPORTED_CONTRADICTED_CULTURAL_OVERGEN"
-        if col_r1 in da.columns and "rater2_label" in da.columns:
+        col_r1 = next(
+            (c for c in ("rater_label_SUPPORTED_UNSUPPORTED_CONTRADICTED_CULTURAL_OVERGEN", "rater1_label") if c in da.columns),
+            None,
+        )
+        if col_r1 and "rater2_label" in da.columns:
             pairs = [
                 (str(a).strip().upper(), str(b).strip().upper())
                 for a, b in zip(da[col_r1], da["rater2_label"])
@@ -462,10 +553,24 @@ def compute_human_irr_v3(
         else:
             print("[v3 Task A] Template siap edar (kolom rater masih kosong — menunggu anotasi kampus).")
 
+    for label, b_csv, b_key in (
+        ("v3 Task B-API", task_b_api_csv, task_b_api_key),
+        ("v3 Task B-Local", task_b_local_csv, task_b_local_key),
+    ):
+        if os.path.isfile(b_csv) and os.path.isfile(b_key):
+            try:
+                print(f"--- [{label}] ---")
+                compute_human_irr(sheet_csv=b_csv, key_json=b_key)
+            except ValueError:
+                print(f"[{label}] Template siap edar (menunggu anotasi kampus).")
+
     if os.path.isfile(task_c_csv) and os.path.isfile(task_c_key):
         dc = pd.read_csv(task_c_csv)
-        col_p = "rater_primary_theme_Wisata_Kuliner_Sejarah_Budaya"
-        if col_p in dc.columns and "rater2_primary_theme" in dc.columns:
+        col_p = next(
+            (c for c in ("rater_primary_theme_Wisata_Kuliner_Sejarah_Budaya", "rater1_primary_theme") if c in dc.columns),
+            None,
+        )
+        if col_p and "rater2_primary_theme" in dc.columns:
             pairs = [
                 (str(a).strip().lower(), str(b).strip().lower())
                 for a, b in zip(dc[col_p], dc["rater2_primary_theme"])
@@ -485,6 +590,7 @@ def main() -> None:
     parser.add_argument("--production", action="store_true")
     parser.add_argument("--ablation", action="store_true")
     parser.add_argument("--human-template", action="store_true")
+    parser.add_argument("--human-taskb-local", action="store_true")
     parser.add_argument("--human-task-a", action="store_true")
     parser.add_argument("--human-irr", action="store_true")
     parser.add_argument("--v3", action="store_true")
@@ -496,7 +602,7 @@ def main() -> None:
     parser.add_argument("--arm-right", default="S3-Surgical")
     args = parser.parse_args()
 
-    if not any([args.production, args.ablation, args.human_template, args.human_task_a, args.human_irr, args.v3]):
+    if not any([args.production, args.ablation, args.human_template, args.human_taskb_local, args.human_task_a, args.human_irr, args.v3]):
         parser.print_help()
         return
 
@@ -506,6 +612,8 @@ def main() -> None:
         analyze_ablation_statistics(eval_csv=args.eval_csv, out_json=args.out_json)
     if args.human_template:
         generate_blind_human_eval_sheet(runs_jsonl=args.runs_jsonl, arm_left=args.arm_left, arm_right=args.arm_right)
+    if args.human_taskb_local:
+        generate_blind_taskb_local_sheet(ablation_jsonl=args.runs_jsonl)
     if args.human_task_a:
         generate_task_a_claim_sheet(batch_out_jsonl=args.batch_out, runs_jsonl=args.runs_jsonl)
     if args.human_irr:

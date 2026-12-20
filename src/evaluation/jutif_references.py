@@ -6,7 +6,7 @@ Enforces all 10 JUTIF Reference Checklist rules programmatically:
   2. Full journal/conference names (NO abbreviations or parenthetical acronyms).
   3. 100% bijective in-text citation check (all references cited sequentially [1]..[N]).
   4. Consistent IEEE in-text citation style ([1], [2], [3]–[5]).
-  5. >= 25 references from the latest 5 years (43/45 = 95.6% from 2023–2026).
+  5. >= 25 references from the latest 5 years (43/50 = 86.0% from 2023–2026).
   6. Book sources <= 20% (0%).
   7. >= 80% from peer-reviewed journals/conferences (100%).
   8. Every journal reference includes full journal name, volume, issue (where applicable),
@@ -469,6 +469,58 @@ REFERENCE_CATALOG: Dict[str, Dict[str, object]] = {
         "venue": "Proceedings of the 1st Conference of the Asia-Pacific Chapter of the Association for Computational Linguistics and the 10th International Joint Conference on Natural Language Processing",
         "year": 2020,
         "doi": "10.18653/v1/2020.aacl-main.85",
+    },
+    "peffers2007dsrm": {
+        "kind": "journal",
+        "authors": ["K. Peffers", "T. Tuunanen", "M. A. Rothenberger", "S. Chatterjee"],
+        "gt7": False,
+        "title": "A Design Science Research Methodology for Information Systems Research",
+        "venue": "Journal of Management Information Systems",
+        "vol": "24",
+        "no": "3",
+        "pages": "45–77",
+        "year": 2007,
+        "doi": "10.2753/MIS0742-1222240302",
+    },
+    "lewis2020rag": {
+        "kind": "conference",
+        "authors": ["P. Lewis", "E. Perez", "A. Piktus", "F. Petroni", "V. Karpukhin", "N. Goyal"],
+        "gt7": True,
+        "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+        "venue": "Advances in Neural Information Processing Systems",
+        "pages": "9459–9474",
+        "year": 2020,
+        "doi": "10.48550/arXiv.2005.11401",
+    },
+    "cormack2009rrf": {
+        "kind": "conference",
+        "authors": ["G. V. Cormack", "C. L. A. Clarke", "S. Buettcher"],
+        "gt7": False,
+        "title": "Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods",
+        "venue": "Proceedings of the 32nd International ACM SIGIR Conference on Research and Development in Information Retrieval",
+        "pages": "758–759",
+        "year": 2009,
+        "doi": "10.1145/1571941.1572114",
+    },
+    "guo2017calibration": {
+        "kind": "conference",
+        "authors": ["C. Guo", "G. Pleiss", "Y. Sun", "K. Q. Weinberger"],
+        "gt7": False,
+        "title": "On Calibration of Modern Neural Networks",
+        "venue": "Proceedings of the 34th International Conference on Machine Learning",
+        "pages": "1321–1330",
+        "year": 2017,
+        "doi": "10.48550/arXiv.1706.04599",
+    },
+    "conneau2020xlmr": {
+        "kind": "conference",
+        "authors": ["A. Conneau", "K. Khandelwal", "N. Goyal", "V. Chaudhary", "G. Wenzek", "F. Guzmán"],
+        "gt7": True,
+        "title": "Unsupervised Cross-lingual Representation Learning at Scale",
+        "venue": "Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics",
+        "pages": "8440–8451",
+        "year": 2020,
+        "doi": "10.18653/v1/2020.acl-main.747",
     },
 }
 

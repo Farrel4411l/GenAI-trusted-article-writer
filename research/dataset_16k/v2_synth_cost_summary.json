@@ -1,0 +1,11 @@
+{
+  "prompt_tokens": 663429,
+  "completion_tokens": 215634,
+  "rewrites_attempted": 45,
+  "rewrites_ok": 45,
+  "cliches_remaining": 0,
+  "errors": 0,
+  "actual_usd_this_run": 0.1742,
+  "model": "gpt-6-luna",
+  "reasoning_effort": "none"
+}

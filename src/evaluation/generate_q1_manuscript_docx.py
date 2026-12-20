@@ -126,13 +126,139 @@ def add_field(run, field_text: str) -> None:
     run._r.append(fldChar3)
 
 
+INLINE_OMML = {
+    "phi_emb": (
+        '<m:r><m:t>φ</m:t></m:r><m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e><m:r><m:t>⋅</m:t></m:r></m:e></m:d>'
+        '<m:r><m:t>∈ </m:t></m:r><m:sSup><m:e><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>ℝ</m:t></m:r></m:e><m:sup><m:r><m:t>d</m:t></m:r></m:sup></m:sSup>'
+    ),
+    "g_star_t": (
+        '<m:sSup><m:e><m:r><m:t>g</m:t></m:r></m:e><m:sup><m:r><m:t>∗</m:t></m:r></m:sup></m:sSup>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e><m:r><m:t>t</m:t></m:r></m:e></m:d>'
+    ),
+    "P_a_list": (
+        '<m:sSub><m:e><m:r><m:t>P</m:t></m:r></m:e><m:sub><m:r><m:t>a</m:t></m:r></m:sub></m:sSub>'
+        '<m:r><m:t>=</m:t></m:r>'
+        '<m:d><m:dPr><m:begChr m:val="{"/><m:endChr m:val="}"/></m:dPr><m:e>'
+        '<m:sSub><m:e><m:r><m:t>p</m:t></m:r></m:e><m:sub><m:r><m:t>1</m:t></m:r></m:sub></m:sSub>'
+        '<m:r><m:t>, …, </m:t></m:r>'
+        '<m:sSub><m:e><m:r><m:t>p</m:t></m:r></m:e><m:sub><m:r><m:t>m</m:t></m:r></m:sub></m:sSub>'
+        '</m:e></m:d>'
+    ),
+    "pj_in_Pa": (
+        '<m:sSub><m:e><m:r><m:t>p</m:t></m:r></m:e><m:sub><m:r><m:t>j</m:t></m:r></m:sub></m:sSub>'
+        '<m:r><m:t>∈ </m:t></m:r>'
+        '<m:sSub><m:e><m:r><m:t>P</m:t></m:r></m:e><m:sub><m:r><m:t>a</m:t></m:r></m:sub></m:sSub>'
+    ),
+    "ghat_proto": (
+        '<m:acc><m:accPr><m:chr m:val="̂"/></m:accPr><m:e><m:r><m:t>g</m:t></m:r></m:e></m:acc>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e>'
+        '<m:sSub><m:e><m:r><m:t>p</m:t></m:r></m:e><m:sub><m:r><m:t>j</m:t></m:r></m:sub></m:sSub></m:e></m:d>'
+        '<m:r><m:t>=</m:t></m:r>'
+        '<m:sSub><m:e><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>argmax</m:t></m:r></m:e>'
+        '<m:sub><m:r><m:t>g∈G</m:t></m:r></m:sub></m:sSub>'
+        '<m:r><m:t> </m:t></m:r>'
+        '<m:d><m:dPr><m:begChr m:val="⟨"/><m:endChr m:val="⟩"/></m:dPr><m:e>'
+        '<m:r><m:t>φ</m:t></m:r>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e>'
+        '<m:sSub><m:e><m:r><m:t>p</m:t></m:r></m:e><m:sub><m:r><m:t>j</m:t></m:r></m:sub></m:sSub></m:e></m:d>'
+        '<m:r><m:t>, </m:t></m:r>'
+        '<m:sSubSup><m:e><m:r><m:t>c</m:t></m:r></m:e><m:sub><m:r><m:t>g</m:t></m:r></m:sub><m:sup><m:r><m:t>(−t)</m:t></m:r></m:sup></m:sSubSup>'
+        '</m:e></m:d>'
+    ),
+    "pi_ag_def": (
+        '<m:sSub><m:e><m:r><m:t>π</m:t></m:r></m:e><m:sub><m:r><m:t>a,g</m:t></m:r></m:sub></m:sSub>'
+        '<m:r><m:t>=</m:t></m:r>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e><m:r><m:t>1/m</m:t></m:r></m:e></m:d>'
+        '<m:nary><m:naryPr><m:chr m:val="∑"/><m:limLoc m:val="subSup"/></m:naryPr>'
+        '<m:sub><m:r><m:t>j=1</m:t></m:r></m:sub><m:sup><m:r><m:t>m</m:t></m:r></m:sup>'
+        '<m:e><m:r><m:t>𝟙</m:t></m:r>'
+        '<m:d><m:dPr><m:begChr m:val="["/><m:endChr m:val="]"/></m:dPr><m:e>'
+        '<m:acc><m:accPr><m:chr m:val="̂"/></m:accPr><m:e><m:r><m:t>g</m:t></m:r></m:e></m:acc>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e>'
+        '<m:sSub><m:e><m:r><m:t>p</m:t></m:r></m:e><m:sub><m:r><m:t>j</m:t></m:r></m:sub></m:sSub></m:e></m:d>'
+        '<m:r><m:t>=g</m:t></m:r></m:e></m:d></m:e></m:nary>'
+    ),
+    "metric_ptm": (
+        '<m:r><m:t>𝟙</m:t></m:r>'
+        '<m:d><m:dPr><m:begChr m:val="["/><m:endChr m:val="]"/></m:dPr><m:e>'
+        '<m:sSub><m:e><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>argmax</m:t></m:r></m:e><m:sub><m:r><m:t>g</m:t></m:r></m:sub></m:sSub>'
+        '<m:r><m:t> </m:t></m:r>'
+        '<m:sSub><m:e><m:r><m:t>π</m:t></m:r></m:e><m:sub><m:r><m:t>a,g</m:t></m:r></m:sub></m:sSub>'
+        '<m:r><m:t>=</m:t></m:r>'
+        '<m:sSup><m:e><m:r><m:t>g</m:t></m:r></m:e><m:sup><m:r><m:t>∗</m:t></m:r></m:sup></m:sSup>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e><m:r><m:t>t</m:t></m:r></m:e></m:d>'
+        '</m:e></m:d>'
+    ),
+    "metric_purity": (
+        '<m:sSub><m:e><m:r><m:t>π</m:t></m:r></m:e>'
+        '<m:sub><m:r><m:t>a, </m:t></m:r><m:sSup><m:e><m:r><m:t>g</m:t></m:r></m:e><m:sup><m:r><m:t>∗</m:t></m:r></m:sup></m:sSup>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e><m:r><m:t>t</m:t></m:r></m:e></m:d></m:sub></m:sSub>'
+    ),
+    "metric_overlap": (
+        '<m:r><m:t>𝟙</m:t></m:r>'
+        '<m:d><m:dPr><m:begChr m:val="["/><m:endChr m:val="]"/></m:dPr><m:e>'
+        '<m:sSub><m:e><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>max</m:t></m:r></m:e>'
+        '<m:sub><m:r><m:t>g≠</m:t></m:r><m:sSup><m:e><m:r><m:t>g</m:t></m:r></m:e><m:sup><m:r><m:t>∗</m:t></m:r></m:sup></m:sSup>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e><m:r><m:t>t</m:t></m:r></m:e></m:d></m:sub></m:sSub>'
+        '<m:r><m:t> </m:t></m:r>'
+        '<m:sSub><m:e><m:r><m:t>π</m:t></m:r></m:e><m:sub><m:r><m:t>a,g</m:t></m:r></m:sub></m:sSub>'
+        '<m:r><m:t>≥0.20</m:t></m:r>'
+        '</m:e></m:d>'
+    ),
+    "H_norm_eq0": (
+        '<m:sSub><m:e><m:r><m:t>H</m:t></m:r></m:e>'
+        '<m:sub><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>norm</m:t></m:r></m:sub></m:sSub>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e><m:r><m:t>a</m:t></m:r></m:e></m:d>'
+        '<m:r><m:t>=0</m:t></m:r>'
+    ),
+    "C_claims": (
+        '<m:r><m:t>C=</m:t></m:r>'
+        '<m:d><m:dPr><m:begChr m:val="{"/><m:endChr m:val="}"/></m:dPr><m:e>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e>'
+        '<m:sSub><m:e><m:r><m:t>c</m:t></m:r></m:e><m:sub><m:r><m:t>j</m:t></m:r></m:sub></m:sSub><m:r><m:t>, </m:t></m:r>'
+        '<m:sSub><m:e><m:r><m:t>p</m:t></m:r></m:e><m:sub><m:r><m:t>j</m:t></m:r></m:sub></m:sSub><m:r><m:t>, </m:t></m:r>'
+        '<m:sSub><m:e><m:r><m:t>s</m:t></m:r></m:e><m:sub><m:r><m:t>j</m:t></m:r></m:sub></m:sSub>'
+        '</m:e></m:d></m:e></m:d>'
+    ),
+    "pair_Esj_cj": (
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e>'
+        '<m:r><m:t>E</m:t></m:r>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e>'
+        '<m:sSub><m:e><m:r><m:t>s</m:t></m:r></m:e><m:sub><m:r><m:t>j</m:t></m:r></m:sub></m:sSub></m:e></m:d>'
+        '<m:r><m:t>, </m:t></m:r>'
+        '<m:sSub><m:e><m:r><m:t>c</m:t></m:r></m:e><m:sub><m:r><m:t>j</m:t></m:r></m:sub></m:sSub>'
+        '</m:e></m:d>'
+    ),
+    "k_rrf_eq60": (
+        '<m:sSub><m:e><m:r><m:t>k</m:t></m:r></m:e>'
+        '<m:sub><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>rrf</m:t></m:r></m:sub></m:sSub>'
+        '<m:r><m:t>=60</m:t></m:r>'
+    ),
+    "P_fail_set": (
+        '<m:sSub><m:e><m:r><m:t>P</m:t></m:r></m:e><m:sub><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>fail</m:t></m:r></m:sub></m:sSub>'
+        '<m:r><m:t>=</m:t></m:r>'
+        '<m:d><m:dPr><m:begChr m:val="{"/><m:endChr m:val="}"/></m:dPr><m:e>'
+        '<m:sSub><m:e><m:r><m:t>p</m:t></m:r></m:e><m:sub><m:r><m:t>j</m:t></m:r></m:sub></m:sSub>'
+        '<m:r><m:t> : </m:t></m:r>'
+        '<m:sSub><m:e><m:acc><m:accPr><m:chr m:val="̂"/></m:accPr><m:e><m:r><m:t>y</m:t></m:r></m:e></m:acc></m:e><m:sub><m:r><m:t>j</m:t></m:r></m:sub></m:sSub>'
+        '<m:r><m:t>≠</m:t></m:r><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>SUPPORTED</m:t></m:r>'
+        '</m:e></m:d>'
+    ),
+    "P_clean_diff": (
+        '<m:r><m:t>P∖</m:t></m:r>'
+        '<m:sSub><m:e><m:r><m:t>P</m:t></m:r></m:e><m:sub><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>fail</m:t></m:r></m:sub></m:sSub>'
+    ),
+}
+
+
 def add_formatted_runs(p, text: str, font_name: str = "Times New Roman", font_size: float = 11.0,
                        color: RGBColor = BODY_RGB, bold: bool = False, italic: bool = False) -> None:
     """
-    Recursive inline markup parser supporting nested **bold**, *italic*, and `code` spans
-    with zero stray markdown syntax characters in the output Word document.
+    Recursive inline markup parser supporting nested **bold**, *italic*, `code`,
+    {{sub:...}}, {{sup:...}}, and {{M:...}} native inline OMML math spans
+    with zero stray syntax characters in the output Word document.
     """
-    token_re = re.compile(r"(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)")
+    token_re = re.compile(r"(\*\*(?:(?!\*\*).)+\*\*|\*[^*\n]+\*|`[^`]+`|\{\{M:[^}]+\}\}|\{\{sub:[^}]+\}\}|\{\{sup:[^}]+\}\})")
     pos = 0
     for m in token_re.finditer(text):
         if m.start() > pos:
@@ -156,6 +282,29 @@ def add_formatted_runs(p, text: str, font_name: str = "Times New Roman", font_si
             r.font.name = "Consolas"
             r.font.size = Pt(max(font_size - 1.4, 7.2))
             r.font.color.rgb = NAVY_RGB if bold else SLATE_RGB
+        elif tok.startswith("{{M:") and tok.endswith("}}"):
+            key = tok[4:-2]
+            omath_el = parse_xml(
+                f'<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">'
+                f'{INLINE_OMML[key]}</m:oMath>'
+            )
+            p._p.append(omath_el)
+        elif tok.startswith("{{sub:") and tok.endswith("}}"):
+            r = p.add_run(tok[6:-2])
+            r.bold = bold
+            r.italic = italic
+            r.font.subscript = True
+            r.font.name = font_name
+            r.font.size = Pt(font_size)
+            r.font.color.rgb = color
+        elif tok.startswith("{{sup:") and tok.endswith("}}"):
+            r = p.add_run(tok[6:-2])
+            r.bold = bold
+            r.italic = italic
+            r.font.superscript = True
+            r.font.name = font_name
+            r.font.size = Pt(font_size)
+            r.font.color.rgb = color
         pos = m.end()
     if pos < len(text):
         r = p.add_run(text[pos:])
@@ -273,7 +422,7 @@ class ManuscriptBuilder:
         r_sup1 = ap.add_run("a,*")
         r_sup1.font.superscript = True
         r_sup1.font.size = Pt(9)
-        r_b = ap.add_run(", [Co-Author / Supervising Lecturer Name]")
+        r_b = ap.add_run(", Muhammad Akbar Maulana")
         r_b.font.name = "Times New Roman"
         r_b.font.size = Pt(11.5)
         r_b.bold = True
@@ -285,16 +434,17 @@ class ManuscriptBuilder:
         aff = self.doc.add_paragraph()
         aff.paragraph_format.space_after = Pt(2)
         aff.paragraph_format.line_spacing = 1.1
-        r_af = aff.add_run("ᵃ [Department of Informatics / Computer Science, University Name, City, Indonesia]")
+        r_af = aff.add_run("ᵃ Department of Informatics, Faculty of Communication and Computer, Institut Bisnis dan Informatika Kwik Kian Gie, Jakarta, Indonesia")
         r_af.font.name = "Times New Roman"
         r_af.font.size = Pt(9.5)
         r_af.italic = True
         r_af.font.color.rgb = MUTED_RGB
 
         corr = self.doc.add_paragraph()
-        corr.paragraph_format.space_after = Pt(10)
+        corr.paragraph_format.space_after = Pt(6)
         r_c = corr.add_run(
-            "*Corresponding author email: [farrel@university.ac.id]  |  "
+            "*Corresponding author email: muhammadfarrelhaidar@gmail.com  |  "
+            "Co-author: muhammad.maulana@kwikkiangie.ac.id  |  "
             "Open-Science Artifacts & Dataset: https://github.com/Farrel4411l/Penelitian-RAG-GenAI-Artikel-Nusantara"
         )
         r_c.font.name = "Times New Roman"
@@ -308,10 +458,11 @@ class ManuscriptBuilder:
         tbl = self.doc.add_table(rows=1, cols=1)
         tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
         tbl.autofit = False
+        set_row_cant_split(tbl.rows[0])
         cell = tbl.cell(0, 0)
         cell.width = Inches(6.37)
         set_cell_shading(cell, "FAFBFD")
-        set_cell_margins(cell, top=110, bottom=110, left=140, right=140)
+        set_cell_margins(cell, top=85, bottom=85, left=140, right=140)
         set_cell_borders(
             cell,
             top=("single", 8, NAVY_HEX),
@@ -354,10 +505,11 @@ class ManuscriptBuilder:
         htbl = self.doc.add_table(rows=1, cols=1)
         htbl.alignment = WD_TABLE_ALIGNMENT.CENTER
         htbl.autofit = False
+        set_row_cant_split(htbl.rows[0])
         hcell = htbl.cell(0, 0)
         hcell.width = Inches(6.37)
         set_cell_shading(hcell, CALLOUT_FILL)
-        set_cell_margins(hcell, top=90, bottom=90, left=140, right=120)
+        set_cell_margins(hcell, top=75, bottom=75, left=140, right=120)
         set_cell_borders(
             hcell,
             top=("single", 4, BORDER_GRAY),
@@ -448,57 +600,82 @@ class ManuscriptBuilder:
         rb.font.color.rgb = NAVY_RGB
         add_formatted_runs(p, text, font_size=10.5)
 
-    def add_equation(self, eq_text: str, eq_num: str) -> None:
-        tbl = self.doc.add_table(rows=1, cols=2)
-        tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-        tbl.autofit = False
-        set_row_cant_split(tbl.rows[0])
-        c0, c1 = tbl.cell(0, 0), tbl.cell(0, 1)
-        c0.width = Inches(5.72)
-        c1.width = Inches(0.65)
-        for c in (c0, c1):
-            set_cell_borders(c)
-            set_cell_margins(c, top=35, bottom=35, left=30, right=30)
-            c.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-        p0 = c0.paragraphs[0]
-        p0.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p0.paragraph_format.space_after = Pt(0)
-
-        # Parse _{sub}, ^{sup}, _c, ^c cleanly into native Word sub/superscript runs
-        math_re = re.compile(r"(_\{[^}]+\}|\^\{[^}]+\}|_[A-Za-z0-9θ]+|\^[A-Za-z0-9*]+)")
-        pos = 0
-        for m in math_re.finditer(eq_text):
-            if m.start() > pos:
-                r = p0.add_run(eq_text[pos:m.start()])
-                r.font.name = "Cambria Math"
-                r.font.size = Pt(10.0)
-                r.italic = True
-                r.font.color.rgb = BODY_RGB
-            tok = m.group(0)
-            is_sub = tok.startswith("_")
-            body = tok[2:-1] if tok[1] == "{" else tok[1:]
-            r = p0.add_run(body)
-            r.font.name = "Cambria Math"
-            r.font.size = Pt(9.5)
-            r.italic = True
-            r.font.subscript = is_sub
-            r.font.superscript = not is_sub
-            r.font.color.rgb = BODY_RGB
-            pos = m.end()
-        if pos < len(eq_text):
-            r = p0.add_run(eq_text[pos:])
-            r.font.name = "Cambria Math"
-            r.font.size = Pt(10.0)
-            r.italic = True
-            r.font.color.rgb = BODY_RGB
-
-        p1 = c1.paragraphs[0]
-        p1.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        p1.paragraph_format.space_after = Pt(0)
-        r1 = p1.add_run(f"({eq_num})")
-        r1.font.name = "Times New Roman"
-        r1.font.size = Pt(10.0)
-        r1.font.color.rgb = BODY_RGB
+    def add_equation(self, omath_inner_xml: str, eq_num: str) -> None:
+        """Inserts a crisp Native Word OMML (<m:oMath>) equation inside a borderless 2-column table."""
+        tbl_xml = f"""<w:tbl xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">
+          <w:tblPr>
+            <w:tblW w:w="9173" w:type="dxa"/>
+            <w:jc w:val="center"/>
+            <w:tblBorders>
+              <w:top w:val="nil"/>
+              <w:left w:val="nil"/>
+              <w:bottom w:val="nil"/>
+              <w:right w:val="nil"/>
+              <w:insideH w:val="nil"/>
+              <w:insideV w:val="nil"/>
+            </w:tblBorders>
+            <w:tblLayout w:type="fixed"/>
+          </w:tblPr>
+          <w:tblGrid>
+            <w:gridCol w:w="8237"/>
+            <w:gridCol w:w="936"/>
+          </w:tblGrid>
+          <w:tr>
+            <w:trPr>
+              <w:cantSplit w:val="1"/>
+              <w:trHeight w:val="520" w:hRule="atLeast"/>
+            </w:trPr>
+            <w:tc>
+              <w:tcPr>
+                <w:tcW w:w="8237" w:type="dxa"/>
+                <w:tcMar>
+                  <w:top w:w="40" w:type="dxa"/>
+                  <w:left w:w="30" w:type="dxa"/>
+                  <w:bottom w:w="40" w:type="dxa"/>
+                  <w:right w:w="30" w:type="dxa"/>
+                </w:tcMar>
+                <w:vAlign w:val="center"/>
+              </w:tcPr>
+              <w:p>
+                <w:pPr>
+                  <w:jc w:val="center"/>
+                  <w:spacing w:before="40" w:after="40" w:line="240" w:lineRule="auto"/>
+                </w:pPr>
+                <m:oMath>{omath_inner_xml}</m:oMath>
+              </w:p>
+            </w:tc>
+            <w:tc>
+              <w:tcPr>
+                <w:tcW w:w="936" w:type="dxa"/>
+                <w:tcMar>
+                  <w:top w:w="40" w:type="dxa"/>
+                  <w:left w:w="30" w:type="dxa"/>
+                  <w:bottom w:w="40" w:type="dxa"/>
+                  <w:right w:w="30" w:type="dxa"/>
+                </w:tcMar>
+                <w:vAlign w:val="center"/>
+              </w:tcPr>
+              <w:p>
+                <w:pPr>
+                  <w:jc w:val="right"/>
+                  <w:spacing w:before="40" w:after="40" w:line="240" w:lineRule="auto"/>
+                </w:pPr>
+                <w:r>
+                  <w:rPr>
+                    <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/>
+                    <w:color w:val="1A1A1A"/>
+                    <w:sz w:val="20"/>
+                  </w:rPr>
+                  <w:t>({eq_num})</w:t>
+                </w:r>
+              </w:p>
+            </w:tc>
+          </w:tr>
+        </w:tbl>"""
+        tbl_elm = parse_xml(tbl_xml)
+        p_dummy = self.doc.add_paragraph()
+        p_dummy._p.addprevious(tbl_elm)
+        p_dummy._p.getparent().remove(p_dummy._p)
 
         sp = self.doc.add_paragraph()
         sp.paragraph_format.space_after = Pt(3)
@@ -604,6 +781,8 @@ class ManuscriptBuilder:
                 p.alignment = WD_ALIGN_PARAGRAPH.LEFT if ci < align_right_from else WD_ALIGN_PARAGRAPH.CENTER
                 p.paragraph_format.space_after = Pt(0)
                 p.paragraph_format.line_spacing = 1.05
+                if n_rows <= 10 and not is_last:
+                    p.paragraph_format.keep_with_next = True
                 add_formatted_runs(
                     p, val, font_size=font_size,
                     color=(NAVY_RGB if (is_bold and ci == 0) else BODY_RGB),
@@ -696,10 +875,42 @@ class ManuscriptBuilder:
         if missing or dangling:
             raise AssertionError(f"Citation audit failed! Uncited={missing}, Dangling={dangling}")
 
+        # Audit non-Consolas runs in generated docx for leaked markdown/LaTeX/placeholder syntax
+        for pi, p in enumerate(self.doc.paragraphs):
+            for r in p.runs:
+                if r.font.name == "Consolas":
+                    continue
+                t = r.text
+                assert "{{" not in t and "_{" not in t and "^{" not in t and "^(" not in t, (
+                    f"Unparsed inline markup/math found in paragraph p[{pi}]: {t!r}"
+                )
+                # Only allow '*' in p[2]/p[4] correspondence marker
+                if pi not in (2, 4):
+                    assert "*" not in t, f"Stray '*' markdown leak found in paragraph p[{pi}]: {t!r}"
+        for ti, tbl in enumerate(self.doc.tables):
+            for ri, row in enumerate(tbl.rows):
+                for ci, cell in enumerate(row.cells):
+                    for cp in cell.paragraphs:
+                        for r in cp.runs:
+                            if r.font.name == "Consolas":
+                                continue
+                            t = r.text
+                            assert "{{" not in t and "_{" not in t and "^{" not in t and "^(" not in t, (
+                                f"Unparsed inline markup/math found in T{ti+1}[{ri},{ci}]: {t!r}"
+                            )
+                            # Allow '*' only in Algorithm 1 box (ti == 9), Table 5 B1 footnote (0.8196...*), or equation footnote if any
+                            if ti != 9 and not t.endswith("]*"):
+                                assert "*" not in t, f"Stray '*' markdown leak found in T{ti+1}[{ri},{ci}]: {t!r}"
+
         word_count = len(re.findall(r"\b\w+\b", full_body))
         for out_p in paths:
             out_p.parent.mkdir(parents=True, exist_ok=True)
-            self.doc.save(str(out_p))
+            try:
+                self.doc.save(str(out_p))
+            except PermissionError:
+                alt_p = out_p.with_name(f"{out_p.stem}_UPDATED{out_p.suffix}")
+                print(f"[WARN] Target file locked in Word/WPS: {out_p} -> saved updated copy to {alt_p}")
+                self.doc.save(str(alt_p))
         return word_count, len(expected_ids)
 
 
@@ -965,24 +1176,67 @@ def build_manuscript() -> None:
     mb.add_h2("3.2 Leave-One-Topic-Out Genre × Sub-Topic Purity Auditing")
     mb.add_body(
         "To quantify thematic bleed within nominally single-genre articles without circular lexical leakage (RQ2), "
-        "we formalize a zero-API **Leave-One-Topic-Out (LOOCV) Sub-Genre Purity Audit**. Let G = {Wisata, Kuliner, "
-        "Sejarah, Budaya} denote the four editorial genres, and let φ(·) ∈ ℝᵈ represent L2-normalized dense sentence "
+        "we formalize a zero-API **Leave-One-Topic-Out (LOOCV) Sub-Genre Purity Audit**. Let *G* = {Wisata, Kuliner, "
+        "Sejarah, Budaya} denote the four editorial genres, and let {{M:phi_emb}} represent L2-normalized dense sentence "
         "embeddings computed with `paraphrase-multilingual-MiniLM-L12-v2`. For any target article *a* belonging to "
-        "topic *t* with nominal genre g*(t) and body paragraphs P_a = {p₁, …, p_m}, the out-of-topic centroid for each "
-        "genre g ∈ G is computed exclusively from frozen corpus chunks outside topic *t*:"
+        "topic *t* with nominal genre {{M:g_star_t}} and body paragraphs {{M:P_a_list}}, the out-of-topic centroid for each "
+        "genre *g* ∈ *G* is computed exclusively from frozen corpus chunks outside topic *t*:"
     )
-    mb.add_equation("c_g^(−t)  =  normalize(  (1 / |D_g \\ D_t|) · Σ_{d ∈ D_g \\ D_t} φ(d)  )", "1")
+    eq1_omml = (
+        '<m:sSubSup><m:e><m:r><m:t>c</m:t></m:r></m:e>'
+        '<m:sub><m:r><m:t>g</m:t></m:r></m:sub>'
+        '<m:sup><m:r><m:t>(−t)</m:t></m:r></m:sup></m:sSubSup>'
+        '<m:r><m:t>=</m:t></m:r>'
+        '<m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>normalize</m:t></m:r>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e>'
+        '<m:f><m:num><m:r><m:t>1</m:t></m:r></m:num>'
+        '<m:den><m:d><m:dPr><m:begChr m:val="|"/><m:endChr m:val="|"/></m:dPr><m:e>'
+        '<m:sSub><m:e><m:r><m:t>D</m:t></m:r></m:e><m:sub><m:r><m:t>g</m:t></m:r></m:sub></m:sSub>'
+        '<m:r><m:t>∖</m:t></m:r>'
+        '<m:sSub><m:e><m:r><m:t>D</m:t></m:r></m:e><m:sub><m:r><m:t>t</m:t></m:r></m:sub></m:sSub>'
+        '</m:e></m:d></m:den></m:f>'
+        '<m:nary><m:naryPr><m:chr m:val="∑"/><m:limLoc m:val="undOvr"/><m:supHide m:val="1"/></m:naryPr>'
+        '<m:sub><m:r><m:t>d∈ </m:t></m:r>'
+        '<m:sSub><m:e><m:r><m:t>D</m:t></m:r></m:e><m:sub><m:r><m:t>g</m:t></m:r></m:sub></m:sSub>'
+        '<m:r><m:t>∖</m:t></m:r>'
+        '<m:sSub><m:e><m:r><m:t>D</m:t></m:r></m:e><m:sub><m:r><m:t>t</m:t></m:r></m:sub></m:sSub>'
+        '</m:sub><m:sup/>'
+        '<m:e><m:r><m:t>φ</m:t></m:r>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e><m:r><m:t>d</m:t></m:r></m:e></m:d></m:e>'
+        '</m:nary>'
+        '</m:e></m:d>'
+    )
+    mb.add_equation(eq1_omml, "1")
     mb.add_body(
-        "Each paragraph p_j ∈ P_a is assigned to its highest-similarity genre prototype ĝ(p_j) = argmax_{g ∈ G} "
-        "⟨φ(p_j), c_g^(−t)⟩. Letting π_{a,g} = (1/m) Σ_{j=1}^m 𝟙[ĝ(p_j) = g] denote the empirical sub-genre proportion "
-        "within article *a*, we compute four diagnostic metrics: (i) **Primary Theme Match** 𝟙[argmax_g π_{a,g} = g*(t)]; "
-        "(ii) **Paragraph Purity** π_{a, g*(t)}; (iii) **Multi-Theme Overlap** 𝟙[max_{g ≠ g*(t)} π_{a,g} ≥ 0.20] "
+        "Each paragraph {{M:pj_in_Pa}} is assigned to its highest-similarity genre prototype {{M:ghat_proto}}. "
+        "Letting {{M:pi_ag_def}} denote the empirical sub-genre proportion "
+        "within article *a*, we compute four diagnostic metrics: (i) **Primary Theme Match** {{M:metric_ptm}}; "
+        "(ii) **Paragraph Purity** {{M:metric_purity}}; (iii) **Multi-Theme Overlap** {{M:metric_overlap}} "
         "(indicating at least one-fifth of body paragraphs belong to a secondary genre); and (iv) **Normalized Shannon "
         "Thematic Entropy**:"
     )
-    mb.add_equation("H_norm(a)  =  − (1 / log₂ |G|) · Σ_{g ∈ G} π_{a,g} · log₂(π_{a,g} + ε)", "2")
+    eq2_omml = (
+        '<m:sSub><m:e><m:r><m:t>H</m:t></m:r></m:e>'
+        '<m:sub><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>norm</m:t></m:r></m:sub></m:sSub>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e><m:r><m:t>a</m:t></m:r></m:e></m:d>'
+        '<m:r><m:t>=−</m:t></m:r>'
+        '<m:f><m:num><m:r><m:t>1</m:t></m:r></m:num>'
+        '<m:den><m:sSub><m:e><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>log</m:t></m:r></m:e><m:sub><m:r><m:t>2</m:t></m:r></m:sub></m:sSub>'
+        '<m:d><m:dPr><m:begChr m:val="|"/><m:endChr m:val="|"/></m:dPr><m:e><m:r><m:t>G</m:t></m:r></m:e></m:d></m:den></m:f>'
+        '<m:nary><m:naryPr><m:chr m:val="∑"/><m:limLoc m:val="undOvr"/><m:supHide m:val="1"/></m:naryPr>'
+        '<m:sub><m:r><m:t>g∈G</m:t></m:r></m:sub><m:sup/>'
+        '<m:e>'
+        '<m:sSub><m:e><m:r><m:t>π</m:t></m:r></m:e><m:sub><m:r><m:t>a,g</m:t></m:r></m:sub></m:sSub>'
+        '<m:r><m:t>⋅</m:t></m:r>'
+        '<m:sSub><m:e><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>log</m:t></m:r></m:e><m:sub><m:r><m:t>2</m:t></m:r></m:sub></m:sSub>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e>'
+        '<m:sSub><m:e><m:r><m:t>π</m:t></m:r></m:e><m:sub><m:r><m:t>a,g</m:t></m:r></m:sub></m:sSub>'
+        '<m:r><m:t>+ε</m:t></m:r></m:e></m:d>'
+        '</m:e></m:nary>'
+    )
+    mb.add_equation(eq2_omml, "2")
     mb.add_body(
-        "An article with H_norm(a) = 0 is thematically pure across all paragraphs, whereas elevated overlap and entropy "
+        "An article with {{M:H_norm_eq0}} is thematically pure across all paragraphs, whereas elevated overlap and entropy "
         "provide quantitative proof that document-level reviewers must adjudicate heterogeneous factual sub-domains "
         "simultaneously, motivating fine-grained atomic claim verification."
     )
@@ -1022,13 +1276,13 @@ def build_manuscript() -> None:
         "sampling into **166 training topics** (12,000 rows), **28 validation topics** (2,000 rows), and **36 held-out "
         "test topics** (2,000 rows), stratified across genres and difficulty tiers. Automated assertions verify "
         "`topic_leakage_count = 0` (`|T_train ∩ T_val| = |T_train ∩ T_test| = |T_val ∩ T_test| = 0`). Furthermore, "
-        "Schema 2 admits deterministic projection to 3-class NLI (`SUPPORTED → Entailment`, `UNSUPPORTED ∪ CULTURAL_OVERGEN → Neutral`, "
-        "`CONTRADICTED → Contradiction`) and binary grounding (`SUPPORTED` vs. `Hallucinated`). Table 2 reports the "
+        "Schema 2 admits deterministic projection to 3-class NLI (`SUPPORTED → Entailment`, `UNSUPPORTED → Neutral`, "
+        "`CONTRADICTED ∪ CULTURAL_OVERGEN → Contradiction`) and binary grounding (`SUPPORTED` vs. `Hallucinated`). Table 2 reports the "
         "exact dataset composition."
     )
 
     mb.add_table(
-        caption="Exact distribution and provenance of NusantaraClaim-16K across strictly topic-disjoint splits (topic_leakage_count = 0).",
+        caption="Exact distribution and provenance of NusantaraClaim-16K across strictly topic-disjoint splits (`topic_leakage_count = 0`).",
         headers=["Split", "Total Rows", "Unique Topics", "SUPPORTED (0)", "UNSUPPORTED (1)", "CONTRADICTED (2)", "CULT. OVERGEN (3)", "Natural / Hard-Neg."],
         rows=[
             ["Train", "12,000", "166", "6,000 (50.0%)", "4,159 (34.7%)", "1,207 (10.1%)", "634 (5.3%)", "10,472 / 1,528"],
@@ -1056,7 +1310,33 @@ def build_manuscript() -> None:
         "10%, weight decay 0.01, effective batch size 32 via gradient accumulation, seed 42) under inverse-frequency "
         "class-weighted cross-entropy loss:"
     )
-    mb.add_equation("L(θ) = −(1/N) · Σ_{i=1}^{N} w_{yᵢ} log softmax(f_θ(E_i, c_i))_{yᵢ},   w_k = N / (4 N_k)", "3")
+    eq3_omml = (
+        '<m:r><m:t>L</m:t></m:r>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e><m:r><m:t>θ</m:t></m:r></m:e></m:d>'
+        '<m:r><m:t>=−</m:t></m:r>'
+        '<m:f><m:num><m:r><m:t>1</m:t></m:r></m:num><m:den><m:r><m:t>N</m:t></m:r></m:den></m:f>'
+        '<m:nary><m:naryPr><m:chr m:val="∑"/><m:limLoc m:val="undOvr"/></m:naryPr>'
+        '<m:sub><m:r><m:t>i=1</m:t></m:r></m:sub><m:sup><m:r><m:t>N</m:t></m:r></m:sup>'
+        '<m:e>'
+        '<m:sSub><m:e><m:r><m:t>w</m:t></m:r></m:e>'
+        '<m:sub><m:sSub><m:e><m:r><m:t>y</m:t></m:r></m:e><m:sub><m:r><m:t>i</m:t></m:r></m:sub></m:sSub></m:sub></m:sSub>'
+        '<m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t> log softmax</m:t></m:r>'
+        '<m:sSub><m:e><m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e>'
+        '<m:sSub><m:e><m:r><m:t>f</m:t></m:r></m:e><m:sub><m:r><m:t>θ</m:t></m:r></m:sub></m:sSub>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e>'
+        '<m:sSub><m:e><m:r><m:t>E</m:t></m:r></m:e><m:sub><m:r><m:t>i</m:t></m:r></m:sub></m:sSub>'
+        '<m:r><m:t>, </m:t></m:r>'
+        '<m:sSub><m:e><m:r><m:t>c</m:t></m:r></m:e><m:sub><m:r><m:t>i</m:t></m:r></m:sub></m:sSub>'
+        '</m:e></m:d></m:e></m:d></m:e>'
+        '<m:sub><m:sSub><m:e><m:r><m:t>y</m:t></m:r></m:e><m:sub><m:r><m:t>i</m:t></m:r></m:sub></m:sSub></m:sub></m:sSub>'
+        '</m:e></m:nary>'
+        '<m:r><m:t>,   </m:t></m:r>'
+        '<m:sSub><m:e><m:r><m:t>w</m:t></m:r></m:e><m:sub><m:r><m:t>k</m:t></m:r></m:sub></m:sSub>'
+        '<m:r><m:t>=</m:t></m:r>'
+        '<m:f><m:num><m:r><m:t>N</m:t></m:r></m:num>'
+        '<m:den><m:r><m:t>4</m:t></m:r><m:sSub><m:e><m:r><m:t>N</m:t></m:r></m:e><m:sub><m:r><m:t>k</m:t></m:r></m:sub></m:sSub></m:den></m:f>'
+    )
+    mb.add_equation(eq3_omml, "3")
     mb.add_body(
         "Two engineering subtleties proved critical for stable consumer-GPU training. First, `indobert-large-p1` "
         "utilized gradient checkpointing with micro-batch size 4 (lr = 1.5×10⁻⁵), whereas base models ran at lr = 2×10⁻⁵. "
@@ -1067,26 +1347,64 @@ def build_manuscript() -> None:
         "**post-hoc Temperature Scaling** on validation logits **z** to calibrate verifier confidence and minimize "
         "Expected Calibration Error (ECE):"
     )
-    mb.add_equation("T^*  =  arg min_{T > 0}  − Σ_{i ∈ Val}  log softmax(z_i / T)_{yᵢ}", "4")
+    eq4_omml = (
+        '<m:sSup><m:e><m:r><m:t>T</m:t></m:r></m:e><m:sup><m:r><m:t>∗</m:t></m:r></m:sup></m:sSup>'
+        '<m:r><m:t>=</m:t></m:r>'
+        '<m:limLow><m:e><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>arg min</m:t></m:r></m:e>'
+        '<m:lim><m:r><m:t>T&gt;0</m:t></m:r></m:lim></m:limLow>'
+        '<m:r><m:t> −</m:t></m:r>'
+        '<m:nary><m:naryPr><m:chr m:val="∑"/><m:limLoc m:val="undOvr"/><m:supHide m:val="1"/></m:naryPr>'
+        '<m:sub><m:r><m:t>i∈ </m:t></m:r><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>Val</m:t></m:r></m:sub><m:sup/>'
+        '<m:e><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>log softmax</m:t></m:r>'
+        '<m:sSub><m:e><m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e>'
+        '<m:f><m:num><m:sSub><m:e><m:r><m:t>z</m:t></m:r></m:e><m:sub><m:r><m:t>i</m:t></m:r></m:sub></m:sSub></m:num>'
+        '<m:den><m:r><m:t>T</m:t></m:r></m:den></m:f>'
+        '</m:e></m:d></m:e>'
+        '<m:sub><m:sSub><m:e><m:r><m:t>y</m:t></m:r></m:e><m:sub><m:r><m:t>i</m:t></m:r></m:sub></m:sSub></m:sub></m:sSub>'
+        '</m:e></m:nary>'
+    )
+    mb.add_equation(eq4_omml, "4")
 
     mb.add_h2("3.5 Trainable ACV-RAG Architecture (S3-Surgical-Local)")
     mb.add_body(
         "Algorithm 1 specifies our six-stage **Trainable ACV-RAG (`S3-Surgical-Local`)** pipeline. Given topic "
-        "query *q* and immutable corpus *D*, Stage 1 retrieves top-k=10 evidence chunks using **Hybrid BM25 + Dense "
-        "Reciprocal Rank Fusion (RRF, k_rrf=60)** followed by multilingual cross-encoder reranking (`ms-marco-MiniLM-L-6-v2` "
+        "query *q* and immutable corpus *D*, Stage 1 retrieves top-*k*=10 evidence chunks using **Hybrid BM25 + Dense "
+        "Reciprocal Rank Fusion** (RRF, {{M:k_rrf_eq60}}) followed by multilingual cross-encoder reranking (`ms-marco-MiniLM-L-6-v2` "
         " / multilingual reranker), computing an explicit relevance score to abstain honestly on Out-of-Context queries. "
         "Stage 2 prompts the Writer LLM (`gemini-3.5-flash-lite`) to draft a structured Indonesian editorial article with "
         "inline source citations `[SUMBER i]` and a formatted reference footer. Stage 3 separates body paragraphs from the "
-        "reference footer and invokes an Atomic Decomposer to extract paragraph-indexed micro-claims C = {(cⱼ, pⱼ, sⱼ)}. "
-        "Stage 4 evaluates every (E(sⱼ), cⱼ) pair **blindly**—without exposing the Writer's surrounding narrative—using "
+        "reference footer and invokes an Atomic Decomposer to extract paragraph-indexed micro-claims {{M:C_claims}}. "
+        "Stage 4 evaluates every {{M:pair_Esj_cj}} pair **blindly**—without exposing the Writer's surrounding narrative—using "
         "either an asymmetric external LLM (`gpt-oss-120b` in `S3-Surgical`) or our locally fine-tuned calibrated "
         "`mDeBERTa-v3-base` verifier (`S3-Surgical-Local`, USD 0 checker API cost). We quantify internal factual "
         "coverage via **Verified Assertion Precision (VAP)**:"
     )
-    mb.add_equation("VAP(draft)  =  (1 / |C|) · Σ_{j=1}^{|C|}  𝟙[ ŷ(E(sⱼ), c_j) = SUPPORTED ]", "5")
+    eq5_omml = (
+        '<m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>VAP</m:t></m:r>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>draft</m:t></m:r></m:e></m:d>'
+        '<m:r><m:t>=</m:t></m:r>'
+        '<m:f><m:num><m:r><m:t>1</m:t></m:r></m:num>'
+        '<m:den><m:d><m:dPr><m:begChr m:val="|"/><m:endChr m:val="|"/></m:dPr><m:e><m:r><m:t>C</m:t></m:r></m:e></m:d></m:den></m:f>'
+        '<m:nary><m:naryPr><m:chr m:val="∑"/><m:limLoc m:val="undOvr"/></m:naryPr>'
+        '<m:sub><m:r><m:t>j=1</m:t></m:r></m:sub>'
+        '<m:sup><m:d><m:dPr><m:begChr m:val="|"/><m:endChr m:val="|"/></m:dPr><m:e><m:r><m:t>C</m:t></m:r></m:e></m:d></m:sup>'
+        '<m:e><m:r><m:t>𝟙</m:t></m:r>'
+        '<m:d><m:dPr><m:begChr m:val="["/><m:endChr m:val="]"/></m:dPr><m:e>'
+        '<m:acc><m:accPr><m:chr m:val="̂"/></m:accPr><m:e><m:r><m:t>y</m:t></m:r></m:e></m:acc>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e>'
+        '<m:r><m:t>E</m:t></m:r>'
+        '<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e><m:sSub><m:e><m:r><m:t>s</m:t></m:r></m:e><m:sub><m:r><m:t>j</m:t></m:r></m:sub></m:sSub></m:e></m:d>'
+        '<m:r><m:t>, </m:t></m:r>'
+        '<m:sSub><m:e><m:r><m:t>c</m:t></m:r></m:e><m:sub><m:r><m:t>j</m:t></m:r></m:sub></m:sSub>'
+        '</m:e></m:d>'
+        '<m:r><m:t>=</m:t></m:r>'
+        '<m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>SUPPORTED</m:t></m:r>'
+        '</m:e></m:d></m:e></m:nary>'
+    )
+    mb.add_equation(eq5_omml, "5")
     mb.add_body(
-        "If VAP < 1.0, Stage 5 identifies *only* the subset of failing paragraph indices `P_fail` = {pⱼ : ŷⱼ ≠ SUPPORTED} "
-        "and applies **Surgical Paragraph Patching**, locking all clean paragraphs P \\ `P_fail` verbatim. A **Zero-Regression "
+        "If VAP < 1.0, Stage 5 identifies *only* the subset of failing paragraph indices {{M:P_fail_set}} "
+        "and applies **Surgical Paragraph Patching**, locking all clean paragraphs {{M:P_clean_diff}} verbatim. A **Zero-Regression "
         "Diff Guard** compares pre-patch and post-patch VAP and reverts any localized edit that reduces verified claims. "
         "Finally, Stage 6 executes `validate_footer_urls`—a deterministic USD 0 regex and whitelist verifier ensuring that "
         "every citation URL in the reference footer matches an authentic URL present in the retrieved evidence set, closing "
@@ -1251,8 +1569,8 @@ def build_manuscript() -> None:
         "(N=80 × 7 = 560 runs). On Tier 1, an omnibus Friedman test confirmed highly significant differences across "
         "architectures (χ² = 88.1774, p < 10⁻¹⁶). **`S3-Surgical` (ACV-RAG API)** achieved the highest overall faithfulness "
         "(**0.8597**, 95% CI [0.8491, 0.8699]), significantly outperforming `S3-Prose` (**0.8074**, +5.23 pp, "
-        "p_holm < 10⁻¹⁰, Cliff's δ = 0.3384), `B2` (**0.7941**, +6.56 pp, p_holm < 10⁻¹⁰, δ = 0.4043), and `B1` "
-        "(**0.8196**, p_holm = 7.7×10⁻⁵, δ = 0.1422). Critically, `B1`'s all-topic mean was artificially inflated by its "
+        "*p*{{sub:holm}} < 10⁻¹⁰, Cliff's δ = 0.3384), `B2` (**0.7941**, +6.56 pp, *p*{{sub:holm}} < 10⁻¹⁰, δ = 0.4043), and `B1` "
+        "(**0.8196**, *p*{{sub:holm}} = 7.7×10⁻⁵, δ = 0.1422). Critically, `B1`'s all-topic mean was artificially inflated by its "
         "57 false refusals (which score 1.0 under abstention rules); filtering strictly to substantive non-refusal "
         "articles caused `B1` to collapse to **0.7393** (n=173, Answer Relevance 0.6648), widening `S3-Surgical`'s true "
         "factual advantage to **+10.74 pp** (0.8467 vs. 0.7393) and **+14.45 pp** on non-LLM `mDeBERTa` NLI entailment "
@@ -1264,7 +1582,7 @@ def build_manuscript() -> None:
 
     mb.add_table(
         caption="Main Tier 1 benchmark (N=250 × 4 = 1,000 runs, Friedman χ²=88.18, p<10⁻¹⁶) and Tier 2 controlled 7-arm ablation (N=80 × 7 = 560 runs, Friedman χ²=226.91, p<10⁻¹⁶).",
-        headers=["System Arm", "Tier 1 Faith. (All, 95% CI)", "Tier 1 Non-Ref. Faith.", "Tier 1 Non-Ref. NLI", "Tier 2 7-Arm Faith. (N=80)", "Wilcoxon p_holm & Cliff δ (Tier 2)", "Tier 2 Mean Tokens"],
+        headers=["System Arm", "Tier 1 Faith. (All, 95% CI)", "Tier 1 Non-Ref. Faith.", "Tier 1 Non-Ref. NLI", "Tier 2 7-Arm Faith. (N=80)", "Wilcoxon *p*{{sub:holm}} & Cliff δ (Tier 2)", "Tier 2 Mean Tokens"],
         rows=[
             ["`B0` No-RAG", "—", "—", "—", "0.0000 [0.000–0.000]", "p < 10⁻¹⁰ (δ = 1.000)", "1,008.8"],
             ["`B1` Dense MiniLM", "0.8196 [0.800–0.838]*", "0.7393 (n=173)", "0.3526", "0.8309 [0.803–0.859]", "p = 0.000945 (δ = 0.243)", "3,476.8"],
@@ -1282,11 +1600,11 @@ def build_manuscript() -> None:
 
     mb.add_body(
         "On the iso-budget Tier 2 7-arm study (N=80 × 7 = 560 runs, Friedman χ² = 226.9066, p < 10⁻¹⁶; Figs. 4–6), "
-        "`S3-Surgical` reached **0.8782**, beating `B3` Self-RAG (**0.8122**, +6.60 pp, p_holm = 10⁻⁶, δ = 0.4155) while "
+        "`S3-Surgical` reached **0.8782**, beating `B3` Self-RAG (**0.8122**, +6.60 pp, *p*{{sub:holm}} = 10⁻⁶, δ = 0.4155) while "
         "using *fewer* mean tokens (13,779.2 vs. 14,115.0). Crucially, holistic self-rewriting in `B3` Self-RAG actually "
         "produced a negative net correction delta (v1 0.8181 → final 0.8122, Δ = −0.0059), regressing faithfulness in "
         "**32.5% (26/80)** of articles (corroborating [16, 17]), while `S2` Same-Model lagged at **0.8065** "
-        "(p_holm < 10⁻¹⁰, δ = 0.4252). Figs. 4–6 visualize the 7-arm triangulation, surgical efficacy, and Pareto frontier."
+        "(*p*{{sub:holm}} < 10⁻¹⁰, δ = 0.4252). Figs. 4–6 visualize the 7-arm triangulation, surgical efficacy, and Pareto frontier."
     )
 
     mb.add_figure(
@@ -1375,7 +1693,7 @@ def build_manuscript() -> None:
     )
 
     mb.add_table(
-        caption="Comprehensive benchmark of four locally fine-tuned encoder backbones versus zero-shot mDeBERTa-v3-xnli across NusantaraClaim-16K Held-Out Test (N=2,000), External IndoNLI (test_lay N=2,201; test_expert N=2,984), and 200-Case Stress Suite.",
+        caption="Comprehensive benchmark of four locally fine-tuned encoder backbones versus zero-shot mDeBERTa-v3-xnli across NusantaraClaim-16K Held-Out Test (N=2,000), External IndoNLI (`test_lay` N=2,201; `test_expert` N=2,984), and 200-Case Stress Suite.",
         headers=["Model Backbone", "4-Class Acc", "4-Class Macro-F1 (95% CI)", "Binary Macro-F1", "3-Class NLI F1", "Cult. Overgen F1", "Test ECE / ms", "IndoNLI Lay / Exp F1", "Stress N=200 F1"],
         rows=[
             ["Zero-Shot `mDeBERTa-XNLI`", "—", "—", "0.7217", "0.5826", "—", "— / 15.09", "**0.8094 / 0.7752**", "—"],
@@ -1507,8 +1825,8 @@ def build_manuscript() -> None:
         "with `IndoNLI` represents a promising avenue for unifying both regimes. Similarly, the strictness-versus-"
         "preservation trade-off observed in `S3-Surgical-Local` (`preservation 0.3259` vs. `0.9444` faithfulness) is "
         "readily tunable in production: because our local verifiers are temperature-calibrated (ECE 0.0189–0.0235 on "
-        "validation), practitioners can expose an explicit probability threshold τ_patch (e.g., triggering surgical "
-        "edits only when `P(CONTRADICTED ∪ CULTURAL_OVERGEN) ≥ τ_patch` rather than on minor `UNSUPPORTED` stylistic "
+        "validation), practitioners can expose an explicit probability threshold *τ*{{sub:patch}} (e.g., triggering surgical "
+        "edits only when *P*(`CONTRADICTED` ∪ `CULTURAL_OVERGEN`) ≥ *τ*{{sub:patch}} rather than on minor `UNSUPPORTED` stylistic "
         "connectors), cleanly navigating the Pareto frontier between factual strictness, Answer Relevance, and "
         "paragraph preservation."
     )
@@ -1579,7 +1897,7 @@ def build_manuscript() -> None:
     mb.add_h1("CRediT Authorship Contribution Statement & Declaration of Competing Interest")
     mb.add_body(
         "**Muhammad Farrel Haidar:** Conceptualization, Methodology, Software, Dataset Curation, Model Training, Formal "
-        "Analysis, Visualization, Writing – Original Draft. **[Co-Author / Supervising Lecturer Name]:** "
+        "Analysis, Visualization, Writing – Original Draft. **Muhammad Akbar Maulana:** "
         "Conceptualization, Methodological Supervision, Validation Protocol Design, Writing – Review & Editing. "
         "The authors declare that they have no known competing financial interests or personal relationships that could "
         "have appeared to influence the work reported in this paper."

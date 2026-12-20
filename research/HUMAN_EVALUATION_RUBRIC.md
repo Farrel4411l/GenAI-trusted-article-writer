@@ -16,7 +16,7 @@
 ## 2. Tiga Tugas Validasi Manusia (*3-Task Suite*)
 
 ### Task A — Validasi Label 4-Kelas Klaim Atomik (*Gold Test Set* & *Train Audit*)
-* **Tujuan:** (1) Membangun **Human-Validated Gold Test Set** (`300–400` klaim dari *Held-Out Test Split* `NusantaraClaim-16K`) agar evaluasi 4 backbone lokal bebas *circular validation*; (2) Mengaudit sampel acak **Train Set** (`~100` klaim) guna mengukur tingkat kebisingan (*label noise rate*) dari pelabelan semi-otomatis.
+* **Tujuan:** (1) Membangun **Human-Validated Gold Test Set** (`320` klaim seimbang — `80` per kelas — dari *Held-Out Test Split* `NusantaraClaim-16K`) agar evaluasi 4 backbone lokal bebas *circular validation*; (2) Mengaudit sampel acak **Train Set** (`100` klaim) guna mengukur tingkat kebisingan (*label noise rate*) dari pelabelan semi-otomatis — total **`420` klaim *blind*** (`TA3_001`–`TA3_420` pada `research/results/human_eval_taskA_gold_test.csv`).
 * **Bahan Rater:** 1 klaim atomik + paragraf bukti korpus asli (tanpa mengetahui model sumber atau label AI).
 * **4 Label Wajib (Skema 2 — Konsisten 1-ke-1 dengan Model Lokal):**
   1. **`SUPPORTED` (`0`):** Seluruh unsur fakta dalam klaim (entitas, angka, lokasi, hubungan sebab-akibat) didukung eksplisit atau terimplikasi langsung oleh paragraf bukti.
@@ -27,8 +27,8 @@
 ---
 
 ### Task B — Penilaian Artikel *Blind* A vs B (*End-to-End Editorial Quality*)
-* **Tujuan:** Mengukur dampak nyata perbaikan bedah **`S3-Surgical-API` / `S3-Surgical-Local`** melawan **`S3-Prose`** secara *blind* (urutan A/B diacak; kunci pemetaan disimpan terpisah secara *offline* di `human_eval_key.json` dan **tidak diunggah ke repo publik**).
-* **Sampel:** `24` pasang artikel terstratifikasi + konteks bukti sumber asli.
+* **Tujuan:** Mengukur dampak nyata perbaikan bedah **`S3-Surgical` (API)** dan **`S3-Surgical-Local` (`mDeBERTa-v3-base`, `$0` Checker API)** melawan **`S3-Prose`** secara *blind* (urutan A/B diacak; kunci pemetaan disimpan terpisah secara *offline* di `human_eval_key.json` / `human_eval_taskB_local_key.json` dan **tidak diunggah ke repo publik**).
+* **Sampel:** `24` pasang **Task B-API** (`human_eval_blind_sheet.csv`: `S3-Surgical` vs `S3-Prose`) + `24` pasang terstratifikasi **Task B-Local** pada topik *held-out* (`human_eval_taskB_local_sheet.csv`: `6` pasang/genre, `100%` konteks identik, `S3-Surgical-Local` vs `S3-Prose`).
 * **Rubrik Penilaian (Skala Likert 1–5 + Keputusan Redaksional):**
   1. **Kesetiaan Fakta (*Factual Grounding*, 1–5):** `5` = 100% klaim terlacak ke konteks tanpa halusinasi; `3` = 1–2 detail kecil tak berdasar; `1` = halusinasi berat/melenceng.
   2. **Kelancaran Bahasa Indonesia (*Fluency & Style*, 1–5):** `5` = alur mengalir natural khas editorial profesional tanpa pengulangan/kebocoran bahasa asing; `1` = rusak/tidak layak baca.
@@ -39,7 +39,7 @@
 
 ### Task C (BARU v3.0) — Validasi Kemurnian Sub-Genre (*Genre × Sub-Topic Purity*)
 * **Tujuan:** Menjawab langsung masukan Dospem untuk mengecek apakah artikel dalam satu genre (misal *Wisata* atau *Kuliner*) benar-benar dominan mengangkat tema utamanya dibandingkan sub-tema lain (*Sejarah*, *Budaya*), sekaligus mengkalibrasi hasil otomatis `genre_purity_audit.py`.
-* **Sampel:** `40–60` artikel/paragraf terstratifikasi (10–15 per genre utama: *Wisata & Destinasi*, *Kuliner Nusantara*, *Sejarah & Misteri Lokal*, *Budaya & Fakta Unik*).
+* **Sampel:** `48` artikel terstratifikasi (`12` per genre utama: *Wisata & Destinasi*, *Kuliner Nusantara*, *Sejarah & Misteri Lokal*, *Budaya & Fakta Unik*; tersimpan di `research/results/human_eval_taskC_subgenre.csv` sebagai `TC_01`–`TC_48`).
 * **Penilaian Rater (Tanpa Melihat Label Genre Asal / *Blind Genre Check*):**
   1. **Tema Dominan (`primary_theme`):** Pilih 1 tema paling dominan dari 4 kategori (`Wisata`, `Kuliner`, `Sejarah`, `Budaya`).
   2. **Sub-Tema Sekunder (`secondary_themes`):** Centang 0 atau lebih tema pendukung yang ikut hadir secara substantif dalam teks (multi-label).

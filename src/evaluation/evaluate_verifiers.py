@@ -16,6 +16,7 @@ import csv
 import gc
 import json
 import os
+import random
 import re
 import sys
 import time
@@ -300,10 +301,18 @@ def _eval_injection_5class(
     corpus = {d["topic_id"]: d for d in (json.loads(l) for l in open(corpus_path, encoding="utf-8") if l.strip())}
 
     # Build balanced 200-case claim-level 5-class stress suite strictly from Held-Out test + URL Guard
-    sup_rows = [r for r in test_rows if r["label_4class"] == "SUPPORTED"][:100]
-    unsup_rows = [r for r in test_rows if r["label_4class"] == "UNSUPPORTED"][:25]
-    contra_rows = [r for r in test_rows if r["label_4class"] == "CONTRADICTED"][:25]
-    cult_rows = [r for r in test_rows if r["label_4class"] == "CULTURAL_OVERGEN"][:25]
+    # Deterministic stratified random sampling (no index-order bias)
+    rng = random.Random(42)
+    sup_pool = [r for r in test_rows if r["label_4class"] == "SUPPORTED"]
+    unsup_pool = [r for r in test_rows if r["label_4class"] == "UNSUPPORTED"]
+    contra_pool = [r for r in test_rows if r["label_4class"] == "CONTRADICTED"]
+    cult_pool = [r for r in test_rows if r["label_4class"] == "CULTURAL_OVERGEN"]
+    for _p in (sup_pool, unsup_pool, contra_pool, cult_pool):
+        rng.shuffle(_p)
+    sup_rows = sup_pool[:100]
+    unsup_rows = unsup_pool[:25]
+    contra_rows = contra_pool[:25]
+    cult_rows = cult_pool[:25]
 
     # Sample 25 citation_tamper cases using real URL tampering tested by validate_footer_urls
     base_articles = []
@@ -373,12 +382,218 @@ def _eval_injection_5class(
     return out
 
 
+def _eval_shortcut_and_integrity_audit(
+    model_dirs: Dict[str, Tuple[str, float]],
+    dataset_dir: str,
+    corpus_path: str,
+    out_json: str,
+) -> Dict[str, Any]:
+    """Runs zero-leakage assertions, quantifier lexical balance, TF-IDF Claim-Only, Natural-vs-Synthetic, and Zero-Evidence Neural Probe."""
+    from collections import Counter, defaultdict
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import precision_score, recall_score
+
+    def _norm(s: str) -> str:
+        return re.sub(r"\s+", " ", (s or "").strip().lower())
+
+    def _get_urls(doc: Dict[str, Any]) -> set:
+        urls = {str(u).strip() for u in (doc.get("source_urls") or []) if u}
+        for ch in (doc.get("chunks") or []):
+            for k in ("source_url", "url"):
+                if ch.get(k):
+                    urls.add(str(ch[k]).strip())
+        return urls
+
+    quant_re = re.compile(
+        r"\b(seluruh|semua|setiap|selalu|di seluruh|se-indonesia|seluruh nusantara|seluruh indonesia|semua daerah|semua suku|semua provinsi|wajib|pasti)\b",
+        re.I,
+    )
+
+    splits = {
+        sp: [json.loads(l) for l in open(os.path.join(dataset_dir, f"{sp}.jsonl"), encoding="utf-8") if l.strip()]
+        for sp in ("train", "val", "test")
+    }
+    corpus = {d["topic_id"]: d for d in (json.loads(l) for l in open(corpus_path, encoding="utf-8") if l.strip())}
+
+    t_sets = {sp: {r["topic_id"] for r in rs} for sp, rs in splits.items()}
+    u_sets = {sp: set().union(*(_get_urls(corpus[t]) for t in t_sets[sp])) for sp in ("train", "val", "test")}
+    ev_sets = {sp: {_norm(r["evidence_text"]) for r in rs} for sp, rs in splits.items()}
+    flat = splits["train"] + splits["val"] + splits["test"]
+    pair_cnt = Counter((_norm(r["evidence_text"]), _norm(r["claim_text"])) for r in flat)
+    pair_lbls: Dict[Tuple[str, str], set] = defaultdict(set)
+    for r in flat:
+        pair_lbls[(_norm(r["evidence_text"]), _norm(r["claim_text"]))].add(r["label_4class"])
+
+    integrity = {
+        "counts": {sp: len(rs) for sp, rs in splits.items()},
+        "unique_topics": {sp: len(t_sets[sp]) for sp in ("train", "val", "test")},
+        "topic_overlap": {
+            "train_val": len(t_sets["train"] & t_sets["val"]),
+            "train_test": len(t_sets["train"] & t_sets["test"]),
+            "val_test": len(t_sets["val"] & t_sets["test"]),
+        },
+        "url_overlap": {
+            "train_val": len(u_sets["train"] & u_sets["val"]),
+            "train_test": len(u_sets["train"] & u_sets["test"]),
+            "val_test": len(u_sets["val"] & u_sets["test"]),
+        },
+        "evidence_overlap": {
+            "train_val": len(ev_sets["train"] & ev_sets["val"]),
+            "train_test": len(ev_sets["train"] & ev_sets["test"]),
+            "val_test": len(ev_sets["val"] & ev_sets["test"]),
+        },
+        "exact_duplicate_rows": sum(v - 1 for v in pair_cnt.values() if v > 1),
+        "label_conflict_pairs": sum(1 for s in pair_lbls.values() if len(s) > 1),
+    }
+
+    # Universal-quantifier rates by split, label, and natural vs synthetic
+    lexical_balance: Dict[str, Any] = {}
+    for sp in ("train", "test"):
+        lexical_balance[sp] = {}
+        for lbl in LABELS_4:
+            sub_all = [r for r in splits[sp] if r["label_4class"] == lbl]
+            sub_nat = [r for r in sub_all if r["source_origin"] == "natural_llm"]
+            sub_syn = [r for r in sub_all if r["source_origin"] != "natural_llm"]
+            lexical_balance[sp][lbl] = {
+                "all": {"hits": sum(1 for r in sub_all if quant_re.search(r["claim_text"])), "n": len(sub_all), "pct": round(100 * sum(1 for r in sub_all if quant_re.search(r["claim_text"])) / max(1, len(sub_all)), 2)},
+                "natural": {"hits": sum(1 for r in sub_nat if quant_re.search(r["claim_text"])), "n": len(sub_nat), "pct": round(100 * sum(1 for r in sub_nat if quant_re.search(r["claim_text"])) / max(1, len(sub_nat)), 2)},
+                "synthetic": {"hits": sum(1 for r in sub_syn if quant_re.search(r["claim_text"])), "n": len(sub_syn), "pct": round(100 * sum(1 for r in sub_syn if quant_re.search(r["claim_text"])) / max(1, len(sub_syn)), 2)},
+            }
+
+    train_rows = splits["train"]
+    test_rows = splits["test"]
+    claims = [r["claim_text"] for r in test_rows]
+    evidences = [r["evidence_text"] for r in test_rows]
+    empty_ev = [""] * len(test_rows)
+    y_te = np.array([int(r["label_id"]) for r in test_rows])
+    y_te3 = np.where(y_te == 3, 2, y_te)
+    y_te_bin = np.array([int(r["label_binary"]) for r in test_rows])
+    nat_mask = np.array([r["source_origin"] == "natural_llm" for r in test_rows])
+    syn_mask = ~nat_mask
+
+    # TF-IDF Claim-Only Probe
+    vec = TfidfVectorizer(ngram_range=(1, 3), max_features=25000, sublinear_tf=True)
+    X_tr = vec.fit_transform([r["claim_text"] for r in train_rows])
+    y_tr = np.array([int(r["label_id"]) for r in train_rows])
+    X_te = vec.transform(claims)
+    clf = LogisticRegression(max_iter=1000, class_weight="balanced", C=1.0)
+    clf.fit(X_tr, y_tr)
+    p_lr = clf.predict(X_te)
+    tfidf_res: Dict[str, Any] = {
+        "4c_acc": round(float(accuracy_score(y_te, p_lr)), 4),
+        "4c_macro_f1": round(float(f1_score(y_te, p_lr, average="macro")), 4),
+        "bin_macro_f1": round(float(f1_score(y_te_bin, (p_lr == 0).astype(int), average="macro")), 4),
+        "per_class": {},
+    }
+    for cid, cname in enumerate(LABELS_4):
+        m_nat = (y_te == cid) & nat_mask
+        m_syn = (y_te == cid) & syn_mask
+        tfidf_res["per_class"][cname] = {
+            "precision": round(float(precision_score(y_te == cid, p_lr == cid, zero_division=0)), 4),
+            "recall": round(float(recall_score(y_te == cid, p_lr == cid, zero_division=0)), 4),
+            "f1": round(float(f1_score(y_te == cid, p_lr == cid, zero_division=0)), 4),
+            "nat_recall": round(float((p_lr[m_nat] == cid).mean()), 4) if m_nat.any() else None,
+            "nat_n": int(m_nat.sum()),
+            "syn_recall": round(float((p_lr[m_syn] == cid).mean()), 4) if m_syn.any() else None,
+            "syn_n": int(m_syn.sum()),
+        }
+
+    # Zero-shot baseline slices
+    zs_probs3, _ = _predict_zeroshot_nli(claims, evidences)
+    zs_pred3 = zs_probs3.argmax(axis=1)
+    zs_pred_bin = (zs_pred3 == 0).astype(int)
+    neural_res: Dict[str, Any] = {
+        "zeroshot_mdeberta_xnli": {
+            "all_test": {
+                "n": len(test_rows),
+                "3c_macro_f1": round(float(f1_score(y_te3, zs_pred3, average="macro")), 4),
+                "bin_macro_f1": round(float(f1_score(y_te_bin, zs_pred_bin, average="macro")), 4),
+                "bin_acc": round(float(accuracy_score(y_te_bin, zs_pred_bin)), 4),
+            },
+            "natural_only": {
+                "n": int(nat_mask.sum()),
+                "3c_macro_f1": round(float(f1_score(y_te3[nat_mask], zs_pred3[nat_mask], labels=sorted(set(y_te3[nat_mask].tolist())), average="macro", zero_division=0)), 4),
+                "bin_macro_f1": round(float(f1_score(y_te_bin[nat_mask], zs_pred_bin[nat_mask], average="macro", zero_division=0)), 4),
+                "bin_acc": round(float(accuracy_score(y_te_bin[nat_mask], zs_pred_bin[nat_mask])), 4),
+            },
+            "synthetic_only": {
+                "n": int(syn_mask.sum()),
+                "3c_macro_f1": round(float(f1_score(y_te3[syn_mask], zs_pred3[syn_mask], labels=sorted(set(y_te3[syn_mask].tolist())), average="macro", zero_division=0)), 4),
+                "bin_macro_f1": round(float(f1_score(y_te_bin[syn_mask], zs_pred_bin[syn_mask], average="macro", zero_division=0)), 4) if len(set(y_te_bin[syn_mask].tolist())) > 1 else None,
+                "bin_acc": round(float(accuracy_score(y_te_bin[syn_mask], zs_pred_bin[syn_mask])), 4),
+            },
+        }
+    }
+
+    for slug, (mdir, temp) in model_dirs.items():
+        probs_full, _ = _predict_local(mdir, claims, evidences, temperature=temp)
+        probs_empty, _ = _predict_local(mdir, claims, empty_ev, temperature=temp)
+        pf = probs_full.argmax(axis=1)
+        pe = probs_empty.argmax(axis=1)
+
+        def _slice_metrics(m: np.ndarray, pred: np.ndarray) -> Dict[str, Any]:
+            yt = y_te[m]
+            ytb = y_te_bin[m]
+            ypb = (pred[m] == 0).astype(int)
+            present = sorted(set(yt.tolist()))
+            return {
+                "n": int(m.sum()),
+                "4c_acc": round(float(accuracy_score(yt, pred[m])), 4),
+                "4c_macro_f1": round(float(f1_score(yt, pred[m], labels=present, average="macro", zero_division=0)), 4),
+                "bin_macro_f1": round(float(f1_score(ytb, ypb, average="macro", zero_division=0)), 4) if len(set(ytb.tolist())) > 1 else None,
+                "bin_acc": round(float(accuracy_score(ytb, ypb)), 4),
+            }
+
+        per_cls = {}
+        for cid, cname in enumerate(LABELS_4):
+            m_nat = (y_te == cid) & nat_mask
+            m_syn = (y_te == cid) & syn_mask
+            per_cls[cname] = {
+                "full_f1": round(float(f1_score(y_te == cid, pf == cid, zero_division=0)), 4),
+                "full_recall": round(float(recall_score(y_te == cid, pf == cid, zero_division=0)), 4),
+                "empty_f1": round(float(f1_score(y_te == cid, pe == cid, zero_division=0)), 4),
+                "empty_recall": round(float(recall_score(y_te == cid, pe == cid, zero_division=0)), 4),
+                "nat_n": int(m_nat.sum()),
+                "nat_full_recall": round(float((pf[m_nat] == cid).mean()), 4) if m_nat.any() else None,
+                "nat_empty_recall": round(float((pe[m_nat] == cid).mean()), 4) if m_nat.any() else None,
+                "syn_n": int(m_syn.sum()),
+                "syn_full_recall": round(float((pf[m_syn] == cid).mean()), 4) if m_syn.any() else None,
+                "syn_empty_recall": round(float((pe[m_syn] == cid).mean()), 4) if m_syn.any() else None,
+            }
+
+        # Check natural CULTURAL_OVERGEN detection rate (binary hallucination + exact class)
+        m_nco = (y_te == 3) & nat_mask
+        nco_caught_hal = int((pf[m_nco] != 0).sum()) if m_nco.any() else 0
+        neural_res[slug] = {
+            "all_test": _slice_metrics(np.ones(len(test_rows), dtype=bool), pf),
+            "natural_only": _slice_metrics(nat_mask, pf),
+            "synthetic_only": _slice_metrics(syn_mask, pf),
+            "claim_only_empty_evidence": _slice_metrics(np.ones(len(test_rows), dtype=bool), pe),
+            "per_class": per_cls,
+            "nat_cultural_overgen_binary_caught": f"{nco_caught_hal}/{int(m_nco.sum())}",
+            "nat_cultural_overgen_full_preds": dict(Counter(LABELS_4[p] for p in pf[m_nco])),
+        }
+
+    audit = {
+        "integrity": integrity,
+        "universal_quantifier_balance": lexical_balance,
+        "tfidf_claim_only_probe": tfidf_res,
+        "neural_slices_and_zero_evidence_probe": neural_res,
+    }
+    with open(out_json, "w", encoding="utf-8") as f:
+        json.dump(audit, f, indent=2, ensure_ascii=False)
+    print(f"Saved shortcut & integrity audit -> {out_json}", flush=True)
+    return audit
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Fase 7 Part 1: Evaluate 4 Local Verifiers Across Held-Out, IndoNLI, and Injection")
     parser.add_argument("--models-dir", default=os.path.join("research", "models"))
     parser.add_argument("--test-jsonl", default=os.path.join("research", "dataset_16k", "test.jsonl"))
     parser.add_argument("--eval-indonli", action="store_true")
     parser.add_argument("--eval-injection", action="store_true")
+    parser.add_argument("--eval-shortcut-audit", action="store_true")
     parser.add_argument("--out-dir", default=os.path.join("research", "results"))
     args = parser.parse_args()
 
@@ -425,6 +640,16 @@ def main() -> None:
         with open(os.path.join(args.out_dir, "verifier_injection_results.json"), "w", encoding="utf-8") as f:
             json.dump(inj_res, f, indent=2, ensure_ascii=False)
         print(json.dumps(inj_res, indent=2, ensure_ascii=False))
+
+    if args.eval_shortcut_audit:
+        print("\n[Fase V2-3] Running Integrity, Natural-vs-Synthetic, TF-IDF & Zero-Evidence Shortcut Probe...", flush=True)
+        audit_out = os.path.join(args.out_dir, "dataset_v2_shortcut_and_integrity_audit.json")
+        _eval_shortcut_and_integrity_audit(
+            model_dirs=model_dirs,
+            dataset_dir=os.path.dirname(args.test_jsonl),
+            corpus_path=os.path.join("research", "frozen_corpus_250.jsonl"),
+            out_json=audit_out,
+        )
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ Integrates:
          unmistakable narrative Conclusion paragraphs (Section 5).
   - Strict AGENTS.md & PLAYBOOK_DOKUMEN_ILMIAH.md zero-tolerance compliance:
       - Zero placeholders [...], zero raw Markdown (*, **, `), zero raw ASCII math (_{, ^{, ^(),
-        zero Unicode subscript fallbacks, 100% bijective sequential IEEE citations [1]..[45],
+        zero Unicode subscript fallbacks, 100% bijective sequential IEEE citations [1]..[50],
         exact Single-Source-of-Truth metrics from verified research/results/ artifacts.
 
 Outputs identical verified DOCX copies to:
@@ -302,23 +302,23 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
 
     # Strictly 150–250 words, 0 citations, covers problem, purpose, method, results, novelty/impact
     abstract_text = (
-        "Multi-agent Retrieval-Augmented Generation (RAG) pipelines that rely on holistic prose rewriting "
-        "frequently suffer from hallucination leakage, revision regression, and high verification API costs, "
-        "particularly in non-English cultural domains. A retrospective audit of 60 production Indonesian editorial "
-        "articles revealed a 50.0% multi-revision rate, 27,441.6 mean tokens per article, and a 10.0% (6/60) "
-        "fact-checking failure rate accompanied by 100% editorial gate bypass. This study aims to eliminate "
-        "holistic revision failures and external checker API dependency by constructing a trainable Indonesian "
-        "claim-verification ecosystem. We introduce NusantaraClaim-16K, a four-class, 100% topic-disjoint corpus "
-        "of 16,000 claim–evidence pairs incorporating culturally specific overgeneralization labels, alongside "
-        "Trainable ACV-RAG (S3-Surgical-Local), which integrates Hybrid BM25 + Dense Reciprocal Rank Fusion "
-        "retrieval, paragraph-indexed atomic claim decomposition, locally fine-tuned encoder verification, "
-        "surgical paragraph patching with a Zero-Regression Diff Guard, and a deterministic Footer URL Guard. "
-        "A Leave-One-Topic-Out Sub-Genre Purity Audit across 228 articles (1,211 paragraphs) exposed 43.42% "
-        "cross-theme overlap, empirically motivating atomic auditing. Fine-tuned on a single consumer RTX 4070 GPU, "
-        "mDeBERTa-v3-base achieved 0.8070 four-class Macro-F1 and 0.8934 adversarial stress F1. Deployed end-to-end "
-        "on 36 unseen test topics, Trainable ACV-RAG reached 0.9444 faithfulness and 0.6065 non-LLM NLI entailment, "
-        "significantly surpassing API-verified ACV (+8.77 pp, Wilcoxon p = 0.000284) and holistic multi-agent review "
-        "(+15.98 pp) while eliminating 100% of external checker API costs."
+        "Multi-agent Retrieval-Augmented Generation (RAG) pipelines using holistic prose rewriting suffer from "
+        "hallucination leakage, revision regression, and high verification API costs in non-English cultural domains. "
+        "A retrospective audit of 60 production Indonesian editorial articles revealed a 50.0% multi-revision rate, "
+        "27,441.6 mean tokens, and a 10.0% (6/60) fact-checking failure rate with 100% gate bypass. This study "
+        "eliminates holistic revision failures and external checker API dependency through a trainable Indonesian "
+        "claim-verification ecosystem. We introduce NusantaraClaim-16K v2, a four-class, 16,000-pair corpus featuring "
+        "zero topic, URL, or evidence overlap across splits and minimal-pair contrastive debiasing that reduces "
+        "claim-only cultural-overgeneralization TF-IDF F1 from 0.9150 to 0.4661. We integrate it into Trainable "
+        "ACV-RAG (S3-Surgical-Local), combining Hybrid BM25 + Dense Reciprocal Rank Fusion retrieval, "
+        "paragraph-indexed atomic decomposition, calibrated local encoder verification, surgical paragraph patching "
+        "with a Zero-Regression Diff Guard, and a deterministic Footer URL Guard. A Leave-One-Topic-Out Sub-Genre "
+        "Purity Audit across 228 articles (1,211 paragraphs) revealed 43.42% cross-theme overlap, motivating atomic "
+        "auditing. Fine-tuned on a single consumer RTX 4070 GPU, mDeBERTa-v3-base reached 0.6718 four-class Macro-F1, "
+        "0.8286 binary Macro-F1, and 0.8808 adversarial stress F1. Deployed on 37 URL-disjoint test topics, Trainable "
+        "ACV-RAG achieved 0.9164 faithfulness and 0.5676 non-LLM NLI entailment, outperforming API-verified ACV "
+        "(+6.62 pp, Wilcoxon p = 0.000254) and holistic multi-agent review (+12.01 pp) while removing 100% of "
+        "external checker API costs."
     )
     keywords = [
         "Atomic Claim Verification",
@@ -341,7 +341,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "yet factual hallucinations remain the primary obstacle preventing trustworthy deployment in journalism, "
         "cultural heritage documentation, and enterprise information systems {{C:huang2025survey,niu2024ragtruth}}. "
         "Retrieval-Augmented Generation (RAG) mitigates parametric memory gaps by conditioning text generation on "
-        "external evidence passages {{C:es2024ragas,wang2024bestpractices}}, while recent architectures add iterative "
+        "external evidence passages {{C:lewis2020rag,es2024ragas,wang2024bestpractices}}, while recent architectures add iterative "
         "self-reflection, corrective retrieval, or multi-agent Writer–Reviewer loops to audit draft articles before "
         "publication {{C:asai2024selfrag,yan2025crag,wang2025speculative,hu2025debate}}. Nevertheless, rigorous "
         "empirical audits demonstrate that unconstrained self-correction and holistic prose-level reviewing often "
@@ -432,9 +432,12 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
 
     mb.add_figure(
         "jfig01_rag_and_acv_conceptual_flow.png",
-        "Conceptual workflow comparison across three RAG paradigms: (a) single-pass Standard or Hybrid RAG (B1/B2), "
-        "(b) holistic multi-agent prose review (S2, S3-Prose, Self-RAG) showing observed MAST failure modes, and "
-        "(c) proposed Trainable ACV-RAG (S3-Surgical-Local) integrating local 4-class verification and surgical guards.",
+        "Conceptual workflow comparison across three RAG paradigms adapted from existing literature: (a) single-pass "
+        "Standard or Hybrid RAG (B1/B2) {{C:lewis2020rag,cormack2009rrf,wang2024bestpractices}}, (b) holistic "
+        "multi-agent prose review (S2, S3-Prose, Self-RAG) exhibiting MAST and judge-bias failures "
+        "{{C:asai2024selfrag,cemri2025mast,panickssery2024selfpref}}, and (c) proposed Trainable ACV-RAG "
+        "(S3-Surgical-Local) integrating atomic claim decomposition and local four-class verification "
+        "{{C:min2023factscore,niu2024ragtruth,tang2024minicheck}}.",
         width_inches=6.22,
     )
     mb.add_body(
@@ -446,11 +449,13 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "feedback pathology: because the reviewer reads fluent surrounding prose and instructs full-document rewrites, "
         "it triggers self-preference leniency, 50.0% multi-revision token inflation, 32.5% rewrite faithfulness "
         "regression, and complete editorial gate bypass on broken tool calls. Panel (c) illustrates how Trainable "
-        "ACV-RAG breaks this failure chain in five explicit stages: Hybrid BM25 + Dense RRF retrieval with an honest "
-        "abstention gate, paragraph-indexed atomic claim decomposition separated from the reference footer, blind "
-        "four-class verification via a locally fine-tuned calibrated encoder at USD 0 checker API cost, localized "
-        "surgical patching guarded by a Zero-Regression Diff Guard and deterministic Footer URL Guard, and verified "
-        "grounded output achieving 0.9444 held-out faithfulness."
+        "ACV-RAG breaks this failure chain in five explicit stages formalized in Equations (5)–(8): hybrid RRF retrieval "
+        "{{C:lewis2020rag,cormack2009rrf}} with an honest OOC abstention gate (Equation (5) and Equation (6)), "
+        "paragraph-indexed atomic claim decomposition {{C:min2023factscore}} separated from evidence-conditioned RAG "
+        "generation (Equation (7)) and the reference footer, blind four-class verification via a locally fine-tuned "
+        "calibrated encoder {{C:niu2024ragtruth,tang2024minicheck}} quantified by Verified Assertion Precision "
+        "(Equation (8)) at USD 0 checker API cost, localized surgical patching guarded by a Zero-Regression Diff Guard "
+        "and deterministic Footer URL Guard, and verified grounded output achieving 0.9164 held-out faithfulness."
     )
     mb.add_body(
         "For Indonesian and Southeast Asian NLP, foundational encoder suites such as IndoNLU (IndoBERT) "
@@ -550,45 +555,47 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "unseen held-out topics at USD 0 checker API cost, and what strictness-versus-preservation trade-offs emerge?"
     )
     mb.add_body(
-        "Answering RQ1–RQ5, this paper delivers five contributions: (1) `NusantaraClaim-16K`, a four-class, 100% "
-        "topic-disjoint Indonesian RAG claim-verification dataset of 16,000 claim–evidence pairs grounded on an "
-        "immutable 5,403-chunk snapshot (`NusantaraFact-250`); (2) a zero-API LOOCV Sub-Genre Purity Audit across "
-        "228 articles (1,211 paragraphs); (3) a controlled consumer-GPU benchmark of four calibrated local encoder "
-        "verifiers with McNemar testing, a 200-case adversarial stress suite, and transparent external evaluation on "
-        "`IndoNLI` {{C:mahendra2021indonli}}; (4) `Trainable ACV-RAG (S3-Surgical-Local)` achieving USD 0 external "
-        "checker API cost; and (5) a multi-tier empirical study spanning **1,956 experimental runs** plus **60 "
-        "production logs**, triangulated across three independent judges (`gpt-6-luna`, frontier `gpt-6.2-sol`, and "
-        "non-LLM `mDeBERTa-v3-xnli`)."
+        "Answering RQ1–RQ5, this paper delivers five contributions: (1) `NusantaraClaim-16K v2`, a four-class, 100% "
+        "topic-, URL-, and evidence-disjoint Indonesian RAG claim-verification dataset of 16,000 claim–evidence pairs "
+        "grounded on an immutable 5,403-chunk snapshot (`NusantaraFact-250`); (2) a zero-API LOOCV Sub-Genre Purity Audit "
+        "across 228 articles (1,211 paragraphs); (3) a controlled consumer-GPU benchmark of four calibrated local encoder "
+        "verifiers with McNemar testing, claim-only/zero-evidence shortcut auditing, a 200-case adversarial stress suite, "
+        "and transparent external evaluation on `IndoNLI` {{C:mahendra2021indonli}}; (4) `Trainable ACV-RAG "
+        "(S3-Surgical-Local)` achieving USD 0 external checker API cost; and (5) a multi-tier empirical study spanning "
+        "**1,957 experimental runs** plus **60 production logs**, triangulated across three independent judges "
+        "(`gpt-6-luna`, frontier `gpt-6.2-sol`, and non-LLM `mDeBERTa-v3-xnli`)."
     )
 
     # =========================================================================
-    # 2. METHOD (6-Stage Flowchart Matching 2.1–2.6 1-to-1 + RAG Formulas + Alg 1)
+    # 2. METHOD (Figure 2 First, Followed by Stage-by-Stage Explanation)
     # =========================================================================
     mb.add_h1("2. METHOD", track_key="2. METHOD")
-    mb.add_body(
-        "To ensure strict methodological reproducibility and zero data leakage from source acquisition to closed-loop "
-        "system deployment, our research methodology is structured into six sequential stages. Figure 2 presents the "
-        "master research methodology flowchart, whose six numbered blocks map 1-to-1 onto Sub-sections 2.1 through 2.6."
-    )
-
     mb.add_figure(
         "jfig02_master_methodology_flowchart.png",
-        "Master six-stage research methodology flowchart mapping directly 1-to-1 onto Sections 2.1–2.6, from immutable "
-        "Indonesian source corpus construction through closed-loop Trainable ACV-RAG deployment and three-judge evaluation.",
+        "Six-stage research workflow adapted from the Design Science Research Methodology (DSRM) framework "
+        "{{C:peffers2007dsrm}} and grounded in published abstention, corpus-curation, encoder-calibration, retrieval, "
+        "and multi-judge protocols {{C:xu2024conflicts,kirichenko2025abstention,min2023factscore,niu2024ragtruth,"
+        "tang2024minicheck,wilie2020indonlu,conneau2020xlmr,he2023debertav3,guo2017calibration,cormack2009rrf,"
+        "lewis2020rag,godbole2025verify}}.",
         width_inches=6.22,
     )
     mb.add_body(
-        "As depicted in Figure 2, the experimental workflow proceeds in a deterministic serpentine progression where "
-        "each stage feeds verified artifacts strictly forward. Stage 1 (Section 2.1) freezes an immutable Indonesian "
-        "Wikipedia knowledge snapshot (`NusantaraFact-250`) to eliminate live web drift. Stage 2 (Section 2.2) "
-        "formalizes the Leave-One-Topic-Out (LOOCV) Sub-Genre Purity Audit using Equation (1) and Equation (2) to "
-        "quantify paragraph-level thematic bleed. Stage 3 (Section 2.3) transforms verified claim–evidence traces into "
-        "the four-class, zero-leakage `NusantaraClaim-16K` training corpus. Stage 4 (Section 2.4) fine-tunes and "
-        "temperature-calibrates four compact encoder backbones on a single consumer RTX 4070 GPU via Equation (3) and "
-        "Equation (4). Stage 5 (Section 2.5) formalizes Hybrid RAG retrieval, reranking, generation, and Verified "
-        "Assertion Precision in Equation (5) through Equation (8) and integrates the top local encoder into Algorithm 1. "
-        "Finally, Stage 6 (Section 2.6) evaluates all eight architectures across five test suites and three independent "
-        "judges with formal non-parametric hypothesis testing."
+        "Figure 2 presents the six-stage experimental workflow of this study, adapted from the Design Science "
+        "Research Methodology (DSRM) cycle {{C:peffers2007dsrm}} so that each stage transfers verified artifacts "
+        "strictly forward without cross-split data leakage. First, Stage 1 constructs an immutable Indonesian Wikipedia "
+        "snapshot (`NusantaraFact-250`) to prevent live web drift and isolate source conflicts and out-of-context "
+        "abstention {{C:xu2024conflicts,kirichenko2025abstention}}. Second, Stage 2 formalizes the Leave-One-Topic-Out "
+        "(LOOCV) Sub-Genre Purity Audit using Equation (1) and Equation (2) to quantify paragraph-level thematic bleed. "
+        "Third, Stage 3 adapts atomic verification and synthetic error curation protocols "
+        "{{C:min2023factscore,niu2024ragtruth,tang2024minicheck}} to build the four-class, zero-leakage "
+        "`NusantaraClaim-16K` training corpus. Fourth, Stage 4 fine-tunes and temperature-calibrates four compact "
+        "encoder backbones {{C:wilie2020indonlu,conneau2020xlmr,he2023debertav3,guo2017calibration}} on a single "
+        "consumer RTX 4070 GPU via Equation (3) and Equation (4). Fifth, Stage 5 formalizes Hybrid RRF RAG retrieval, "
+        "OOC reranking, evidence-conditioned generation, and Verified Assertion Precision "
+        "{{C:cormack2009rrf,lewis2020rag}} in Equation (5) through Equation (8) and integrates the top local verifier "
+        "into Algorithm 1. Finally, Stage 6 evaluates all eight architectures across five test suites and three "
+        "independent judges {{C:godbole2025verify}} with formal non-parametric hypothesis testing, as detailed "
+        "sequentially in the sub-sections that follow."
     )
 
     mb.add_h2("2.1 Stage 1: Immutable Source Corpus Construction (NusantaraFact-250)")
@@ -641,40 +648,55 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
 
     mb.add_h2("2.3 Stage 3: Four-Stage Construction of NusantaraClaim-16K")
     mb.add_body(
-        "Rather than presenting final dataset proportions abruptly without explaining provenance, Stage 3 constructs "
-        "`NusantaraClaim-16K` through a deterministic multi-step curation pipeline engineered to maximize label "
-        "fidelity while guaranteeing zero topic leakage between training, validation, and held-out test splits. "
-        "Figure 3 illustrates the complete step-by-step dataset construction funnel from the frozen source snapshot "
-        "(Step 0) through strict topic-disjoint partitioning (Step 4)."
+        "Rather than presenting final dataset proportions abruptly without explaining provenance, Stage 3 adapts "
+        "multi-stage atomic claim extraction, hallucination synthesis, and Indonesian NLI/cultural dataset curation "
+        "practices from FActScore, VeriScore, RAGTruth, MiniCheck, IndoNLI, and IndoCulture "
+        "{{C:min2023factscore,song2024veriscore,niu2024ragtruth,tang2024minicheck,mahendra2021indonli,"
+        "koto2024indoculture}} to construct `NusantaraClaim-16K` through a deterministic pipeline engineered to "
+        "maximize label fidelity while guaranteeing zero topic leakage across splits. Figure 3 illustrates the complete "
+        "step-by-step dataset construction funnel from the frozen source snapshot (Step 0) through strict "
+        "topic-disjoint partitioning (Step 4)."
     )
 
     mb.add_figure(
         "jfig03_dataset_construction_pipeline.png",
-        "End-to-end corpus and dataset construction pipeline transforming the frozen 5,403-chunk NusantaraFact-250 "
-        "snapshot (Step 0) through four filtering, deduplication, synthesis, and zero-leakage partitioning stages into "
-        "the 16,000-row four-class NusantaraClaim-16K training corpus.",
+        "End-to-end corpus and dataset construction pipeline adapted from established claim-verification and Indonesian "
+        "NLI/cultural benchmarks {{C:min2023factscore,song2024veriscore,niu2024ragtruth,tang2024minicheck,"
+        "mahendra2021indonli,koto2024indoculture}}, transforming the frozen 5,403-chunk NusantaraFact-250 snapshot "
+        "(Step 0) through four filtering, deduplication, synthesis, and zero-leakage partitioning stages into the "
+        "16,000-row four-class NusantaraClaim-16K training corpus.",
         width_inches=6.22,
     )
     mb.add_body(
-        "Figure 3 details every quantitative transition required to build `NusantaraClaim-16K` cleanly before any "
+        "Figure 3 details every quantitative transition required to build `NusantaraClaim-16K v2` cleanly before any "
         "model training occurs. Starting from the verified frozen Wikipedia snapshot (Step 0: 250 topics, 5,403 chunks, "
-        "Gate 1 100% verified), **Step 1 (Natural Claim Extraction & Conflict Filtering)** harvested **48,741** raw "
-        "claim–evidence evaluations from multi-arm Tier 1, Tier 2, and cross-model `gpt-6-luna` judge traces, then "
-        "applied exact-string normalization and purged 20 label-conflicting duplicates to retain **40,302** clean "
-        "unique claims. **Step 2 (Semantic Near-Duplicate Pruning)** embedded all claims within each topic using "
-        "`paraphrase-multilingual-MiniLM-L12-v2` and greedily pruned near-paraphrases exceeding cosine similarity "
-        "**0.88**, yielding **27,282** semantically distinct claims (18,914 supported positives and 8,368 natural "
-        "hallucinations) to prevent cross-split memorization. **Step 3 (Four-Class Schema 2 Refinement & Targeted "
-        "Hard-Negative Synthesis)** mapped every pair into four explicit grounding classes—`0: SUPPORTED`, "
-        "`1: UNSUPPORTED` (extrinsic unverified detail), `2: CONTRADICTED` (direct numeric, temporal, geographic, or "
-        "entity contradiction), and `3: CULTURAL_OVERGEN` (unwarranted provincial/ethnic overgeneralization)—and "
-        "synthesized **2,140** targeted hard negatives strictly conditioned on disjoint topics (including a "
-        "deterministic synchronous recovery pass using `reasoning_effort=\"none\"` that recovered **914/914 [100%]** "
-        "empty batch completions for USD 0.296). Finally, **Step 4 (Strict Topic-Disjoint Partitioning)** split all "
-        "230 in-domain topics *prior* to instance sampling into 166 training, 28 validation, and 36 held-out test "
-        "topics—enforcing {{M:topic_disjoint}} via automated assertions—while preserving deterministic projections to "
-        "3-class NLI and balanced binary grounding (8,000 supported vs. 8,000 hallucinated). The resulting per-split "
-        "distribution is reported in Section 3.1 (Table 2)."
+        "Gate 1 100% verified), **Step 1 (Natural Claim Extraction)** harvested **48,741** raw claim–evidence "
+        "evaluations from multi-arm Tier 1, Tier 2, and cross-model `gpt-6-luna` judge traces and removed exact-string "
+        "duplicates and initial conflicts to retain **40,302** unique claims. **Step 2 (Semantic Near-Duplicate Pruning "
+        "& Global Purge)** embedded claims within each topic using `paraphrase-multilingual-MiniLM-L12-v2`, greedily "
+        "pruned near-paraphrases exceeding cosine similarity **0.88**, and ran a global cross-split deduplication and "
+        "conflict-purging pass (`6` conflict pairs / `12` rows, `163` exact duplicates, and `50` cross-split claims "
+        "removed) to retain **27,057** clean natural rows (reusing all **8,368** natural negative 4-class labels). "
+        "**Step 3 (Four-Class Schema 2 & Debiased Minimal-Pair Contrastive Synthesis)** mapped every pair into four "
+        "explicit grounding classes—`0: SUPPORTED`, `1: UNSUPPORTED` (extrinsic unverified detail), `2: CONTRADICTED` "
+        "(direct numeric, temporal, geographic, or entity contradiction), and `3: CULTURAL_OVERGEN` (unwarranted "
+        "provincial/ethnic overgeneralization)—with deterministic 3-class NLI projection `SUPPORTED → Entailment` "
+        "(8,000 rows), `UNSUPPORTED → Neutral` (5,466 rows), and `CONTRADICTED ∪ CULTURAL_OVERGEN → Contradiction` "
+        "(2,534 rows: 1,695 + 839), matching `build_training_dataset.py` and the released JSONL files. To remove "
+        "spurious lexical shortcuts discovered during our integrity audit (where pre-debiasing v1 synthetic "
+        "`CULTURAL_OVERGEN` claims carried universal quantifiers on 99.6% of training and 98.6% of test items, enabling "
+        "a claim-only TF-IDF probe to reach **0.9150 F1**), we combined cliché-filtered synthesis (`reasoning_effort=\"none\"`, "
+        "USD 0.1742) with minimal-pair contrastive short editing (`USD 0.0566`; total synthesis spend **USD 0.2308**), "
+        "applying 1–4 word scope edits to short natural `SUPPORTED` claims while generating length-matched "
+        "counter-shortcut `SUPPORTED` positives. This produced **2,060 targeted hard negatives** (`747` "
+        "`CULTURAL_OVERGEN`, `772` `CONTRADICTED`, `541` `UNSUPPORTED`) and **583 counter-shortcut `SUPPORTED` "
+        "positives** (`389` short), totaling **2,643** debiased synthetic rows (16.5%); a final global hygiene pass "
+        "purged `73` residual conflict pairs (`147` rows) and `9` exact duplicates (`0` cross-split claims). Finally, "
+        "**Step 4 (URL+Chunk-Hash Disjoint Partitioning)** grouped all 230 in-domain topics into **106 shared-source "
+        "clusters** *before* splitting into **165 training**, **28 validation**, and **37 held-out test topics**—"
+        "enforcing **zero topic, URL, and evidence overlap** (`0 / 0 / 0`), `0` exact duplicates, and `0` label "
+        "conflicts via automated assertions—while balancing binary grounding at 8,000 supported versus 8,000 hallucinated. "
+        "The resulting per-split distribution is reported in Section 3.1 (Table 2)."
     )
 
     mb.add_h2("2.4 Stage 4: Four-Backbone Local Verifier Fine-Tuning and Calibration")
@@ -683,7 +705,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "accessible academic hardware, Stage 4 fine-tuned four distinct encoder backbones on a single consumer laptop "
         "GPU (`NVIDIA GeForce RTX 4070`, 8 GB VRAM): (1) `indobenchmark/indobert-base-p1` (~124M parameters) "
         "{{C:wilie2020indonlu}}, (2) `indobenchmark/indobert-large-p1` (~335M parameters) {{C:wilie2020indonlu}}, "
-        "(3) `FacebookAI/xlm-roberta-base` (~278M parameters), and (4) `microsoft/mdeberta-v3-base` (~278M parameters) "
+        "(3) `FacebookAI/xlm-roberta-base` (~278M parameters) {{C:conneau2020xlmr}}, and (4) `microsoft/mdeberta-v3-base` (~278M parameters) "
         "{{C:he2023debertav3}}. Each evidence–claim pair (*E*{{sub:i}}, *c*{{sub:i}}) is encoded as "
         "`[CLS]` *E*{{sub:i}} `[SEP]` *c*{{sub:i}} `[SEP]` (max length 512 tokens, truncating evidence first so the "
         "full atomic claim is never clipped) and optimized for 4 epochs using AdamW (10% linear warmup, weight decay "
@@ -700,7 +722,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "and learning rate 1.5×10{{sup:−5}} (versus 2×10{{sup:−5}} for base models), while `microsoft/mdeberta-v3-base` "
         "(whose Hugging Face checkpoint stores `float16` weights that triggered step-1 `NaN` gradient underflow under "
         "`transformers 5.25.0`) was loaded with `torch.float32` master weights under `bfloat16` autocast. After "
-        "checkpoint selection by validation four-class Macro-F1, we applied post-hoc Temperature Scaling on validation "
+        "checkpoint selection by validation four-class Macro-F1, we applied post-hoc Temperature Scaling {{C:guo2017calibration}} on validation "
         "logits *z*{{sub:i}} to calibrate verifier probabilities and reduce Expected Calibration Error (ECE), as "
         "expressed in Equation (4):"
     )
@@ -718,7 +740,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "explicit mathematical operations. Given a topic query *q* and the immutable chunk corpus *D*, first-stage "
         "hybrid retrieval ranks candidate passages *d* ∈ *D* by fusing sparse lexical rank {{M:r_bm25}} (BM25) and "
         "dense semantic cosine rank {{M:r_dense}} (`paraphrase-multilingual-MiniLM-L12-v2`) through Reciprocal Rank "
-        "Fusion (RRF) with smoothing constant {{M:k_rrf_60}}, as formalized in Equation (5):"
+        "Fusion (RRF) {{C:cormack2009rrf}} with smoothing constant {{M:k_rrf_60}}, as formalized in Equation (5):"
     )
     mb.add_equation("5")
     mb.add_body(
@@ -736,7 +758,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "triggers immediate honest abstention rather than fabricating ungrounded prose. When sufficient evidence "
         "passes Equation (6), the Writer LLM (`gemini-3.5-flash-lite`) generates an initial Indonesian editorial draft "
         "*y* = (*y*{{sub:1}}, …, *y*{{sub:L}}) with inline source markers `[SUMBER i]` conditioned strictly on *q* and "
-        "{{M:E_k}}, following the autoregressive RAG generation distribution in Equation (7):"
+        "{{M:E_k}}, following the autoregressive RAG generation distribution {{C:lewis2020rag}} in Equation (7):"
     )
     mb.add_equation("7")
     mb.add_body(
@@ -823,17 +845,19 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "7-Arm *N* = 80 × 7 = 560, and a 3×3 Cross-Model Matrix *N* = 40 × 9 = 360 across `gemini-3.5-flash-lite`, "
         "`gpt-oss-120b`, and `qwen3.8-flash`, plus a 200-case 5-class hallucination injection suite); **Suite 3** "
         "(LOOCV Genre × Sub-Topic Purity Audit across 228 articles / 1,211 paragraphs); **Suite 4** (Four-Backbone "
-        "Local Verifier benchmark against zero-shot `mDeBERTa-v3-xnli` on `NusantaraClaim-16K` Held-Out Test *N* = "
+        "Local Verifier benchmark against zero-shot `mDeBERTa-v3-xnli` on `NusantaraClaim-16K v2` Held-Out Test *N* = "
         "2,000, external human-annotated `IndoNLI` {{C:mahendra2021indonli}} `test_lay` *N* = 2,201 and `test_expert` "
-        "*N* = 2,984, and a 200-case adversarial stress suite); and **Suite 5** (End-to-End Held-Out Evaluation of "
-        "`S3-Surgical-Local` strictly on all 36 unseen test topics)."
+        "*N* = 2,984, a Claim-Only / Zero-Evidence shortcut and natural-versus-synthetic slice audit, and a 200-case "
+        "stratified adversarial stress suite); and **Suite 5** (End-to-End Held-Out Evaluation of `S3-Surgical-Local` "
+        "strictly on all 37 URL-disjoint unseen test topics)."
     )
     mb.add_body(
         "To prevent single-judge bias and circular LLM-judging-LLM evaluation {{C:godbole2025verify,tan2025judgebench,ye2025justice}}, "
         "outputs are triangulated across three independent judges: **Judge 1** (`gpt-6-luna` Batch/Sync, >2,969 "
         "requests at 0.00% HTTP/JSON error and total OpenAI spend < USD 2.85), **Judge 2** (frontier `gpt-6.2-sol` "
         "on a stratified *N* = 60 calibration subset), and **Judge 3** (zero-cost non-LLM `mDeBERTa-v3-xnli` local NLI "
-        "entailment judge across 1,000 Tier 1 runs, 240 Tier 2 runs, and all 36 held-out local runs). Statistical "
+        "entailment judge across 1,000 Tier 1 runs, 240 Tier 2 runs, and all 37 URL-disjoint held-out local runs; "
+        "incremental v2 OpenAI Judge 1 cost was USD 0.0920 for 111 evaluations at 0 errors). Statistical "
         "significance is evaluated via the omnibus Friedman test, paired Wilcoxon signed-rank tests with "
         "Holm–Bonferroni correction, Cliff's *δ* effect sizes, McNemar's test for paired verifier classification, "
         "and 10,000-resample Bootstrap 95% confidence intervals (Python 3.13, PyTorch 2.14.1+cu126, `transformers "
@@ -872,14 +896,14 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "diversity without genre imbalance."
     )
     mb.add_body(
-        "Applying the four-stage extraction, near-duplicate pruning, hard-negative synthesis, and topic-disjoint "
-        "splitting pipeline of Figure 3 yielded the finalized `NusantaraClaim-16K` training corpus. Table 2 details "
-        "the exact row counts, topic allocations, class distributions, and natural-versus-synthetic provenance across "
-        "all three splits."
+        "Applying the four-stage extraction, global deduplication/conflict purging, debiased minimal-pair synthesis, "
+        "and URL+chunk-hash disjoint partitioning pipeline of Figure 3 yielded the finalized `NusantaraClaim-16K v2` "
+        "training corpus. Table 2 details the exact row counts, topic allocations, class distributions, and "
+        "natural-versus-synthetic provenance across all three splits."
     )
 
     mb.add_table(
-        caption="Final split distribution and provenance of NusantaraClaim-16K produced by Stage 3 (zero topic leakage across splits).",
+        caption="Final split distribution and provenance of NusantaraClaim-16K v2 produced by Stage 3 (zero topic, URL, or evidence overlap across splits).",
         headers=[
             "Split",
             "Total Rows",
@@ -888,19 +912,22 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
             "Unsupported\n(1)",
             "Contradicted\n(2)",
             "Cult. Overgen.\n(3)",
-            "Natural /\nHard-Neg.",
+            "Natural /\nSynth.",
         ],
         rows=[
-            ["Train", "12,000", "166", "6,000 (50.0%)", "4,159 (34.7%)", "1,207 (10.1%)", "634 (5.3%)", "10,472 / 1,528"],
-            ["Validation", "2,000", "28", "1,000 (50.0%)", "674 (33.7%)", "219 (11.0%)", "107 (5.4%)", "1,724 / 276"],
-            ["Held-Out Test", "2,000", "36", "1,000 (50.0%)", "546 (27.3%)", "303 (15.2%)", "151 (7.6%)", "1,664 / 336"],
-            ["Total Corpus", "16,000", "230 (0 leak)", "8,000 (50.0%)", "5,379 (33.6%)", "1,729 (10.8%)", "892 (5.6%)", "13,860 / 2,140"],
+            ["Train", "12,000", "165", "6,000 (50.0%)", "4,269 (35.6%)", "1,132 (9.4%)", "599 (5.0%)", "10,084 / 1,916"],
+            ["Validation", "2,000", "28", "1,000 (50.0%)", "687 (34.4%)", "209 (10.5%)", "104 (5.2%)", "1,675 / 325"],
+            ["Held-Out Test", "2,000", "37", "1,000 (50.0%)", "510 (25.5%)", "354 (17.7%)", "136 (6.8%)", "1,598 / 402"],
+            ["Total Corpus", "16,000", "230 (0 leak)", "8,000 (50.0%)", "5,466 (34.2%)", "1,695 (10.6%)", "839 (5.2%)", "13,357 / 2,643"],
         ],
         col_widths_dxa=[1020, 820, 880, 1280, 1360, 1390, 1240, 1080],
         note_text=(
-            "Abbreviations: Cult. Overgen = CULTURAL_OVERGEN (class 3); Hard-Neg. = Targeted synthesized hard negatives "
-            "conditioned strictly on split-disjoint topics. Percentages denote within-split class shares; automated "
-            "partitioning verified 0 overlapping topics across Train, Validation, and Held-Out Test."
+            "Abbreviations: Cult. Overgen = CULTURAL_OVERGEN (class 3); Synth. = Debiased minimal-pair and targeted "
+            "synthesized rows conditioned strictly on cluster-disjoint splits (2,060 hard negatives + 583 counter-shortcut "
+            "SUPPORTED positives). Automated assertions verified 0 topic, 0 URL, and 0 evidence overlap, 0 exact "
+            "duplicates, and 0 label conflicts across Train, Validation, and Held-Out Test. 3-class NLI map: "
+            "SUPPORTED -> Entailment (8,000); UNSUPPORTED -> Neutral (5,466); CONTRADICTED ∪ CULTURAL_OVERGEN -> "
+            "Contradiction (2,534)."
         ),
         align_right_from=1,
         font_size=8.2,
@@ -908,16 +935,20 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         bold_last_row=True,
     )
     mb.add_body(
-        "Table 2 demonstrates three essential properties of `NusantaraClaim-16K` that directly underpin reliable "
-        "local verifier training. First, binary balance is preserved strictly at **50.0% Supported (8,000 rows)** "
-        "versus **50.0% Hallucinated (8,000 rows)** across every split, preventing majority-class collapse during "
-        "fine-tuning. Second, **86.6% (13,860/16,000)** of rows originate from genuine multi-arm RAG traces rather than "
-        "synthetic templates, while the remaining **13.4% (2,140 rows)** supply focused decision boundaries for the "
-        "rarer `CONTRADICTED` (1,729 rows, 10.8%) and `CULTURAL_OVERGEN` (892 rows, 5.6%) error classes—with "
-        "deliberately richer hard-negative density in the Held-Out Test split (15.2% Contradicted, 7.6% Cultural "
-        "Overgeneralization) to stress-test generalization rigorously. Third, the 166 / 28 / 36 topic partition "
-        "guarantees that all 36 Held-Out Test topics (2,000 claims) remain completely unseen during model training "
-        "and calibration."
+        "Table 2 demonstrates four structural guarantees of `NusantaraClaim-16K v2` that underpin trustworthy local "
+        "verifier evaluation. First, binary balance is preserved strictly at **50.0% Supported (8,000 rows)** versus "
+        "**50.0% Hallucinated (8,000 rows)** across every split. Second, **83.5% (13,357/16,000)** of rows derive "
+        "from genuine multi-arm RAG traces, while **16.5% (2,643 rows)** supply debiased synthetic boundary cases: "
+        "**2,060 hard negatives** (`747` `CULTURAL_OVERGEN`, `772` `CONTRADICTED`, `541` `UNSUPPORTED`) and **583 "
+        "counter-shortcut `SUPPORTED` positives** (`389` short), enriched in Held-Out Test (17.7% Contradicted, "
+        "6.8% Cultural Overgeneralization) for rigorous stress evaluation. Third, the 165 / 28 / 37 cluster-disjoint "
+        "partition guarantees **zero overlap** across topic IDs, source URLs, and evidence chunks, alongside zero exact "
+        "duplicates and zero label conflicts. Fourth, automated lexical-bias checks confirmed that universal-quantifier "
+        "markers in `CULTURAL_OVERGEN` fell from **99.6% (train) / 98.6% (test)** in pre-debiasing v1 to **3.34% "
+        "(20/599) in train** and **0.74% (1/136; 0.0% synthetic) in test**—closely matching `SUPPORTED` (1.58% / "
+        "0.90%), `UNSUPPORTED` (3.35% / 4.90%), and `CONTRADICTED` (3.09% / 2.26%)—while banned cliché phrases "
+        "remained at 0.67% (4/599) train and 0.74% (1/136) test, cutting Claim-Only TF-IDF `CULTURAL_OVERGEN` F1 "
+        "from **0.9150** to **0.4661 (−44.89 pp; 4-class Macro-F1 0.5115)**."
     )
     mb.add_body(
         "Turning to RQ1, our retrospective audit of 60 live production articles (`mast_taxonomy_summary.json`) "
@@ -1270,19 +1301,21 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
 
     mb.add_h2("3.4 Four-Backbone Local Verifier Benchmark, External IndoNLI, and Adversarial Stress Suite (RQ4)")
     mb.add_body(
-        "To answer RQ4, all four local encoder backbones were fine-tuned on `NusantaraClaim-16K` on a single RTX 4070 "
-        "laptop GPU within **11–43 minutes** (`indobert-base-p1` 660.5 s, best epoch 4, val Macro-F1 0.7972; "
-        "`xlm-roberta-base` 800.7 s, best epoch 2, val Macro-F1 0.8009; `mdeberta-v3-base` 2,151.3 s, best epoch 4, "
-        "val Macro-F1 **0.8248**; `indobert-large-p1` 2,610.0 s, best epoch 2, val Macro-F1 0.8084). Post-hoc "
+        "To answer RQ4, all four local encoder backbones were fine-tuned on `NusantaraClaim-16K v2` on a single RTX "
+        "4070 laptop GPU within **10–55 minutes** (`indobert-base-p1` 629.3 s, best epoch 4, val acc 0.7720, val "
+        "Macro-F1 0.6409; `xlm-roberta-base` 789.3 s, best epoch 4, val acc 0.7765, val Macro-F1 0.6621; "
+        "`mdeberta-v3-base` 2,124.8 s, best epoch 4, val acc 0.8095, val Macro-F1 **0.7047**; `indobert-large-p1` "
+        "3,322.5 s, best epoch 4, val acc 0.7830, val Macro-F1 0.6606; cumulative 2 h 0 m 37 s, zero NaN/OOM). Post-hoc "
         "Temperature Scaling (Equation (4)) dramatically improved probability calibration on every backbone, lowering "
-        "validation ECE from 0.0848 → **0.0189** (`indobert-base-p1`, {{M:T_star}} = 1.5011), 0.0322 → **0.0218** "
-        "(`indobert-large-p1`, {{M:T_star}} = 1.0891), 0.0480 → **0.0215** (`xlm-roberta-base`, {{M:T_star}} = 1.1907), "
-        "and 0.0574 → **0.0235** (`mdeberta-v3-base`, {{M:T_star}} = 1.3005). Table 7 reports complete benchmark "
-        "results across Held-Out Test (*N* = 2,000), external human-annotated `IndoNLI`, and the 200-case stress suite."
+        "validation ECE from 0.1051 → **0.0255** (`indobert-base-p1`, {{M:T_star}} = 1.6269), 0.0914 → **0.0200** "
+        "(`indobert-large-p1`, {{M:T_star}} = 1.5145), 0.0546 → **0.0288** (`xlm-roberta-base`, {{M:T_star}} = 1.2545), "
+        "and 0.0725 → **0.0394** (`mdeberta-v3-base`, {{M:T_star}} = 1.3141). Table 7 reports complete benchmark "
+        "results across Held-Out Test (*N* = 2,000), external human-annotated `IndoNLI`, and the 200-case stratified "
+        "stress suite."
     )
 
     mb.add_table(
-        caption="Comprehensive benchmark of four locally fine-tuned encoder backbones versus zero-shot mDeBERTa-v3-xnli across NusantaraClaim-16K Held-Out Test (N = 2,000), External IndoNLI (test_lay N = 2,201; test_expert N = 2,984), and 200-Case Stress Suite.",
+        caption="Comprehensive benchmark of four locally fine-tuned encoder backbones versus zero-shot mDeBERTa-v3-xnli across NusantaraClaim-16K v2 Held-Out Test (N = 2,000), External IndoNLI (test_lay N = 2,201; test_expert N = 2,984), and 200-Case Stratified Stress Suite.",
         headers=[
             "Model Backbone",
             "4-Class Acc",
@@ -1295,18 +1328,19 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
             "Stress N=200 F1",
         ],
         rows=[
-            ["Zero-Shot\nmDeBERTa-XNLI", "—", "—", "0.7217", "0.5826", "—", "— /\n15.09", "**0.8094 /**\n**0.7752**", "—"],
-            ["`indobert-base-p1`\n(124M)", "0.7880", "0.7732\n[0.753–0.792]", "0.8310", "0.7694", "0.9338", "0.0402 /\n**3.42**", "0.3576 /\n0.3767", "0.8788"],
-            ["`xlm-roberta-base`\n(278M)", "0.7965", "0.7794\n[0.759–0.798]", "0.8360", "0.7797", "0.9320", "0.0471 /\n3.75", "0.3414 /\n0.3510", "0.8400"],
-            ["`indobert-large-p1`\n(335M)", "0.8005", "0.7809\n[0.761–0.800]", "0.8348", "0.7793", "**0.9502**", "0.0455 /\n9.64", "0.3296 /\n0.3865", "0.8673"],
-            ["`mdeberta-v3-base`\n(278M)", "**0.8230**", "**0.8070**\n**[0.789–0.825]**", "**0.8635**", "**0.8036**", "0.9408", "0.0474 /\n14.81", "0.4617 /\n0.4417", "**0.8934**"],
+            ["Zero-Shot\nmDeBERTa-XNLI", "—", "—", "0.6895", "0.5863", "—", "— /\n15.05", "**0.8094 /**\n**0.7752**", "—"],
+            ["`indobert-base-p1`\n(124M)", "0.7160", "0.6059\n[0.578–0.630]", "0.7968", "0.6882", "0.5333", "0.0563 /\n**3.37**", "0.3540 /\n0.3621", "0.8235"],
+            ["`xlm-roberta-base`\n(278M)", "0.7285", "0.6397\n[0.612–0.662]", "0.8139", "0.7191", "0.6192", "0.0515 /\n3.61", "0.3817 /\n0.3849", "0.8513"],
+            ["`indobert-large-p1`\n(335M)", "0.7375", "0.6428\n[0.617–0.669]", "0.8164", "0.7190", "0.5844", "**0.0418** /\n9.55", "0.3339 /\n0.3617", "0.8125"],
+            ["`mdeberta-v3-base`\n(278M)", "**0.7515**", "**0.6718**\n**[0.646–0.697]**", "**0.8286**", "**0.7317**", "**0.6484**", "0.0569 /\n14.83", "0.5947 /\n0.5320", "**0.8808**"],
         ],
         col_widths_dxa=[1640, 740, 1260, 840, 810, 950, 960, 1020, 850],
         note_text=(
             "Abbreviations: Acc = Accuracy; CI = 10,000-resample Bootstrap 95% confidence interval; Cult. Overgen = "
             "CULTURAL_OVERGEN class F1; ECE = Expected Calibration Error after Temperature Scaling; ms = mean GPU "
             "inference latency per claim in milliseconds on RTX 4070; Lay / Exp = IndoNLI test_lay and test_expert "
-            "3-class Macro-F1; Stress N=200 = 5-class adversarial injection + Footer URL Guard suite. Bold indicates best value."
+            "3-class Macro-F1; Stress N=200 = 5-class seed-42 stratified adversarial injection + Footer URL Guard suite. "
+            "Bold indicates best value."
         ),
         align_right_from=1,
         font_size=7.9,
@@ -1314,57 +1348,65 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         bold_last_row=True,
     )
     mb.add_body(
-        "Table 7 yields three decisive findings answering RQ4. First, **domain-specific fine-tuning on "
-        "`NusantaraClaim-16K` produces massive, statistically overwhelming gains over zero-shot multilingual NLI**: "
-        "every trained encoder surpassed zero-shot `mDeBERTa-v3-xnli` on paired McNemar tests (*p* < 10{{sup:−16}}). "
-        "`mDeBERTa-v3-base` ranked first across four-class accuracy (**0.8230**), four-class Macro-F1 (**0.8070**, "
-        "95% CI [0.7888, 0.8251]), three-class NLI projection (**0.8036**, **+22.10 pp** over zero-shot's 0.5826), "
-        "and binary Macro-F1 (**0.8635**, fixing **398** zero-shot errors versus 115 regressions). Per-class F1 on "
-        "`mDeBERTa-v3-base` reached **0.8656** (`SUPPORTED`), **0.8100** (`UNSUPPORTED`), **0.6114** (`CONTRADICTED`, "
-        "precision 0.7598, recall 0.5116), and **0.9408** (`CULTURAL_OVERGEN`), while `indobert-base-p1` established "
-        "a compelling ultra-low-latency frontier (**3.42 ms/claim**, 4.3× faster than `mDeBERTa-v3-base`) at 0.7732 "
-        "four-class Macro-F1. Second, on the 200-case adversarial injection + Footer URL Guard suite, `mDeBERTa-v3-base` "
-        "again led with **F1 = 0.8934** (Accuracy 0.8950, Precision 0.9072, Recall 0.8800, Specificity **0.9100**, "
-        "14.48 ms/case), catching **100%** of `cultural_overgeneralization` (25/25) and `citation_tamper` (25/25), "
-        "**88%** of `unsupported_detail` (22/25), and **64%** of `entity_or_numeric_contradicted` (16/25)—exceeding "
-        "even the external API `S3-Prose` LLM reviewer's 0.8286 F1 and 0.7700 specificity at USD 0 checker API cost. "
-        "Third, external evaluation on human-annotated `IndoNLI` {{C:mahendra2021indonli}} revealed a sharp "
-        "RAG-versus-NLI distribution shift: whereas zero-shot `mDeBERTa-v3-xnli` (pretrained on millions of short NLI "
-        "pairs) scored 0.8094 / 0.7752, our RAG-specialized models dropped to 0.4617 / 0.4417 (`mDeBERTa-v3-base`) "
-        "and 0.3296–0.3865 across the other backbones (McNemar *p* < 10{{sup:−16}}). Figure 13 visually contrasts "
-        "these opposite in-domain RAG gains and external short-sentence NLI patterns."
+        "Table 7 yields four decisive findings answering RQ4. First, even after removing lexical shortcuts and URL/"
+        "evidence overlap, **fine-tuning on `NusantaraClaim-16K v2` delivers large, statistically overwhelming gains "
+        "over zero-shot multilingual NLI**: every trained encoder surpassed zero-shot `mDeBERTa-v3-xnli` on paired "
+        "McNemar tests (*p* < 10{{sup:−16}}). `mDeBERTa-v3-base` ranked first across four-class accuracy (**0.7515**), "
+        "four-class Macro-F1 (**0.6718**, 95% CI [0.6457, 0.6970]), three-class NLI projection (**0.7317**, **+14.54 pp** "
+        "over zero-shot's 0.5863), and binary Macro-F1 (**0.8286**, 95% CI [0.8115, 0.8461], accuracy 0.8290, fixing "
+        "**423** zero-shot errors versus 147 regressions). Per-class F1 on `mDeBERTa-v3-base` reached **0.8365** "
+        "(`SUPPORTED`), **0.7754** (`UNSUPPORTED`), **0.4270** (`CONTRADICTED`, precision 0.6031, recall 0.3305), and "
+        "**0.6484** (`CULTURAL_OVERGEN`, precision 0.6917, recall 0.6103), while `indobert-base-p1` established an "
+        "ultra-low-latency frontier (**3.37 ms/claim**, 4.4× faster than `mDeBERTa-v3-base`) at 0.6059 four-class "
+        "Macro-F1. Second, on the **Natural-Only** slice (*n* = 1,598), `mDeBERTa-v3-base` preserved strong binary "
+        "grounding (**0.8120** Macro-F1 vs. zero-shot 0.6607, **+15.13 pp**; 4c Macro-F1 0.4885), catching **7/8** "
+        "natural `CULTURAL_OVERGEN` claims as hallucinations. Critically, under our **Zero-Evidence Neural Probe** "
+        "(`evidence=\"\"`), synthetic `CULTURAL_OVERGEN` recall plummeted from pre-debiasing v1 levels of "
+        "100.0% / 100.0% / 98.6% / 95.0% down to **27.34%** (`mDeBERTa-v3-base`, **−72.66 pp**; vs. 62.50% with full "
+        "evidence, 4c F1 0.3843, binary F1 0.6288), **50.00%** (`xlm-roberta-base`), **35.94%** (`indobert-large-p1`), "
+        "and **17.19%** (`indobert-base-p1`), confirming genuine evidence-conditioned verification rather than shortcut "
+        "memorization. Third, on the 200-case stratified adversarial injection + Footer URL Guard suite, "
+        "`mDeBERTa-v3-base` led with **F1 = 0.8808** (Accuracy 0.8850, Precision 0.9140, Recall 0.8500, Specificity "
+        "**0.9200**, 14.55 ms/case), catching **96%** of `cultural_overgeneralization` (24/25), **100%** of "
+        "`citation_tamper` (25/25), **92%** of `unsupported_detail` (23/25), and **52%** of "
+        "`entity_or_numeric_contradicted` (13/25)—exceeding API `S3-Prose` (0.8286 F1, 0.7700 specificity) at USD 0 "
+        "checker API cost. Fourth, debiasing directly boosted external **human-annotated `IndoNLI`** "
+        "{{C:mahendra2021indonli}} transfer: `mDeBERTa-v3-base` rose from pre-debiasing v1 scores of **0.4617 / 0.4417** "
+        "to **0.5947 / 0.5320** (**+13.30 / +9.03 pp**; binary F1 0.7077 / 0.6318), though a RAG-versus-short-sentence "
+        "distribution gap remains relative to zero-shot `mDeBERTa-v3-xnli` (0.8094 / 0.7752). Figure 13 visually "
+        "contrasts these held-out RAG gains and external short-sentence NLI patterns."
     )
 
     mb.add_figure(
         "jfig13_4backbone_and_indonli.png",
-        "Local verifier generalization contrast: (a) Held-Out NusantaraClaim-16K binary and four-class Macro-F1 "
-        "(N = 2,000, zero topic leakage) versus (b) external zero-shot transfer on human-annotated short-sentence "
-        "CSUI IndoNLI (test_lay N = 2,201; test_expert N = 2,984).",
+        "Local verifier generalization contrast: (a) Held-Out NusantaraClaim-16K v2 binary and four-class Macro-F1 "
+        "(N = 2,000, zero topic, URL, or evidence leakage) versus (b) external zero-shot transfer on human-annotated "
+        "short-sentence CSUI IndoNLI (test_lay N = 2,201; test_expert N = 2,984).",
         width_inches=6.22,
     )
     mb.add_body(
-        "Figure 13 visually illustrates a crucial scientific insight that directly replicates the English finding of "
-        "MiniCheck {{C:tang2024minicheck}}: long-document RAG grounding (Panel (a), where models must locate atomic "
-        "facts inside multi-sentence Wikipedia chunks and reject subtle extrinsic embellishments) and short-sentence "
-        "commonsense NLI (Panel (b), where premise–hypothesis pairs share tight lexical overlap) occupy structurally "
-        "distinct input distributions. Because all four trained encoders achieved massive +10.9 to +14.2 pp binary F1 "
-        "gains on completely unseen held-out RAG topics in Panel (a), the drop in Panel (b) reflects task "
-        "specialization rather than topic memorization, while showing that `mDeBERTa-v3-base` retains the highest "
-        "cross-domain resilience among all fine-tuned architectures."
+        "Figure 13 visually illustrates a crucial scientific insight echoing MiniCheck {{C:tang2024minicheck}}: "
+        "long-document RAG grounding (Panel (a), locating atomic facts inside multi-sentence Wikipedia chunks and "
+        "rejecting extrinsic embellishments) and short-sentence commonsense NLI (Panel (b), tight lexical premise–"
+        "hypothesis pairs) occupy structurally distinct input distributions. All four trained encoders achieved "
+        "+10.7 to +13.9 pp binary Macro-F1 gains over zero-shot NLI on completely unseen URL-disjoint RAG topics in "
+        "Panel (a), while removing spurious cultural quantifiers lifted `mDeBERTa-v3-base` external transfer in Panel "
+        "(b) by +13.30 pp (`test_lay`) and +9.03 pp (`test_expert`) over pre-debiasing v1—confirming that "
+        "`mDeBERTa-v3-base` retains the strongest cross-domain resilience among all fine-tuned architectures."
     )
 
     mb.add_h2("3.5 End-to-End Held-Out Trainable ACV-RAG Evaluation (RQ5)")
     mb.add_body(
-        "Closing the loop for RQ5, we embedded our top calibrated local verifier (`mDeBERTa-v3-base`) directly into "
-        "Algorithm 1 (`S3-Surgical-Local`) and evaluated it end-to-end strictly on all **36 unseen held-out test "
-        "topics** never touched during training or validation. Table 8 compares `S3-Surgical-Local` head-to-head "
-        "against `S3-Surgical` (API `gpt-oss-120b`), `S3-Prose`, `B2`, and `B1` on the exact same 36 topics."
+        "Closing the loop for RQ5, we embedded our top calibrated v2 local verifier (`mDeBERTa-v3-base`) directly into "
+        "Algorithm 1 (`S3-Surgical-Local`) and evaluated it end-to-end strictly on all **37 URL-disjoint unseen "
+        "held-out test topics** never touched during training or validation. Table 8 compares `S3-Surgical-Local` "
+        "head-to-head against `S3-Surgical` (API `gpt-oss-120b`), `S3-Prose`, `B2`, and `B1` on the exact same 37 topics."
     )
 
     mb.add_table(
-        caption="End-to-end held-out evaluation on all N = 36 unseen test topics comparing proposed S3-Surgical-Local (mDeBERTa-v3-base, USD 0 Checker API) against retrieval, holistic prose-rewrite, and API-verified baselines.",
+        caption="End-to-end held-out evaluation on all N = 37 URL-disjoint unseen test topics comparing proposed S3-Surgical-Local (mDeBERTa-v3-base v2, USD 0 Checker API) against retrieval, holistic prose-rewrite, and API-verified baselines.",
         headers=[
-            "System Arm (N=36 Held-Out)",
+            "System Arm (N=37 Held-Out)",
             "Faithfulness (gpt-6-luna)",
             "Local NLI Judge\n(mDeBERTa)",
             "Answer Relevance",
@@ -1374,17 +1416,17 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
             "Wilcoxon p vs. Local",
         ],
         rows=[
-            ["B1 Dense MiniLM", "0.7662\n(0.7370 non-ref)", "0.4167", "0.7381", "**100.0%**", "0 (None)", "3,516 / 7.2", "p = 0.000024\n(+17.82 pp)"],
-            ["B2 Hybrid+Rerank", "0.7640", "0.3222", "0.8644", "75.0%", "0 (None)", "3,532 / 7.7", "p < 10{{sup:−6}}\n(+18.04 pp)"],
-            ["S3-Prose Rewrite", "0.7845", "0.3833", "**0.8692**", "75.0%", "4,090.3\n(Prose API)", "9,285 / 8.9", "p = 7.5×10{{sup:−7}}\n(+15.98 pp)"],
-            ["S3-Surgical (API)", "0.8567\n(v1: 0.8539)", "0.4944", "0.8131", "25.0%", "9,974.4\n(API Check)", "16,916 / 23.0", "p = 0.000284\n(+8.77 pp)"],
-            ["S3-Surgical-Local\n(USD 0)", "**0.9444**\n**(v1: 0.8984)**", "**0.6065**", "0.7775", "50.0%", "**6,826.1**\n**(USD 0 Check)**", "20,258 / 24.9", "PROPOSED\nLOCAL"],
+            ["B1 Dense MiniLM", "0.8244\n(0.7759 non-ref)", "0.4703", "0.6603", "66.7%", "0 (None)", "3,470 / 6.9", "p = 0.000444\n(+9.20 pp)"],
+            ["B2 Hybrid+Rerank", "0.7858", "0.3838", "0.8630", "83.3%", "0 (None)", "3,560 / 7.9", "p = 1.8×10{{sup:−8}}\n(+13.06 pp)"],
+            ["S3-Prose Rewrite", "0.7963\n(v1: 0.8043)", "0.3297", "**0.8803**", "66.7%", "4,242.5\n(Prose API)", "9,491 / 8.8", "p = 4.1×10{{sup:−10}}\n(+12.01 pp)"],
+            ["S3-Surgical (API)", "0.8502\n(v1: 0.8452)", "0.4649", "0.8292", "66.7%", "9,970.5\n(API Check)", "16,722 / 20.8", "p = 0.000254\n(+6.62 pp)"],
+            ["S3-Surgical-Local\n(USD 0)", "**0.9164**\n**(v1: 0.8903)**", "**0.5676**", "0.7808", "**100.0%**", "**7,825.2**\n**(USD 0 Check)**", "22,738 / 26.3", "PROPOSED\nLOCAL"],
         ],
         col_widths_dxa=[1400, 1220, 1100, 900, 760, 1220, 1140, 1330],
         note_text=(
             "Abbreviations: non-ref = Substantive non-refusal articles; CAR (CF) = Counterfactual Adherence Rate on "
             "held-out counterfactual topics; Verif. Tokens = Mean tokens consumed in decomposition/verification stages "
-            "(6,826.1 in Local represents decomposer-only tokens with 0 external checker API calls); Lat. = Mean wall-"
+            "(7,825.2 in Local represents decomposer-only tokens with 0 external checker API calls); Lat. = Mean wall-"
             "clock latency in seconds. Bold values highlight best performance per metric."
         ),
         align_right_from=1,
@@ -1393,41 +1435,43 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         bold_last_row=True,
     )
     mb.add_body(
-        "Table 8 demonstrates that substituting the external LLM API checker with our locally fine-tuned "
-        "`mDeBERTa-v3-base` verifier establishes a new factual grounding ceiling on unseen Indonesian topics while "
-        "eliminating 100% of external checker API fees. Under Judge 1 (`gpt-6-luna`), `S3-Surgical-Local` surged to "
-        "**0.9444 final faithfulness** (+4.60 pp over its own v1 draft at 0.8984), significantly outperforming "
-        "API-based `S3-Surgical` (**0.8567**, **+8.77 pp**, Wilcoxon stat = 102.0, *p* = 0.000284), `S3-Prose` "
-        "(**0.7845**, **+15.98 pp**, *p* = 7.5×10{{sup:−7}}), `B1` (**0.7662**, **+17.82 pp**, *p* = 0.000024), and "
-        "`B2` (**0.7640**, **+18.04 pp**, *p* < 10{{sup:−6}}). Crucially, the independent non-LLM Local NLI Judge "
-        "(`mDeBERTa-v3-xnli`) corroborated this exact ranking: `S3-Surgical-Local` reached **0.6065** (mean entailment "
-        "probability 0.5879), surpassing `S3-Surgical` API (**0.4944**, **+11.20 pp**), `B1` (0.4167), `S3-Prose` "
-        "(0.3833), and `B2` (0.3222). Counterfactual Adherence Rate doubled from **25.0%** (API ACV) to **50.0%**, "
-        "while verification-stage API tokens dropped by **−31.6%** (6,826.1 decomposer-only tokens vs. 9,974.4 "
-        "decomposer + checker tokens in API ACV). At the same time, Table 8 exposes a transparent strictness–preservation "
-        "trade-off: because the domain-trained local encoder enforces tighter grounding boundaries (raising internal "
-        "VAP from 0.6889 at v1 to 0.7776 at final), it triggered more frequent patching turns—lowering paragraph "
-        "preservation from 0.9380 to **0.3259**, nudging total Writer tokens from 16,916 to **20,258** (latency 24.9 s "
-        "vs. 23.0 s), slightly trading down Answer Relevance (0.7775 vs. 0.8131 as unsupported stylistic embellishments "
-        "were pruned), and raising internal regression rate to 0.2073 (vs. 0.0094 in API ACV). Figure 14 visually "
-        "contrasts these draft-to-final faithfulness trajectories and verification token savings."
+        "Table 8 demonstrates that substituting the external LLM API checker with our locally fine-tuned v2 "
+        "`mDeBERTa-v3-base` verifier establishes the highest factual grounding across all 37 URL-disjoint unseen "
+        "Indonesian topics while eliminating 100% of external checker API fees. Under Judge 1 (`gpt-6-luna`), "
+        "`S3-Surgical-Local` climbed to **0.9164 final faithfulness** (+2.61 pp over its own v1 draft at 0.8903), "
+        "significantly outperforming API-based `S3-Surgical` (**0.8502**, **+6.62 pp**, Wilcoxon stat = 109.0, "
+        "*p* = 0.000254), `S3-Prose` (**0.7963**, **+12.01 pp**, stat = 6.0, *p* = 4.07×10{{sup:−10}}), `B1` "
+        "(**0.8244**, **+9.20 pp**, stat = 118.0, *p* = 0.000444), and `B2` (**0.7858**, **+13.06 pp**, stat = 27.0, "
+        "*p* = 1.83×10{{sup:−8}}). Independently, the non-LLM Local NLI Judge (`mDeBERTa-v3-xnli`) corroborated this "
+        "lead: `S3-Surgical-Local` reached **0.5676** (mean entailment probability 0.5451), surpassing `B1` (0.4703), "
+        "`S3-Surgical` API (**0.4649**, **+10.27 pp**), `B2` (0.3838), and `S3-Prose` (0.3297). Counterfactual "
+        "Adherence Rate rose from **66.7%** (API ACV, `S3-Prose`, and `B1`) and **83.3%** (`B2`) to **100.0%**, while "
+        "verification-stage API tokens dropped by **−21.5%** (7,825.2 decomposer-only tokens vs. 9,970.5 decomposer + "
+        "checker tokens in API ACV). Table 8 also exposes a transparent strictness–preservation trade-off: tighter "
+        "grounding enforcement (raising internal VAP from 0.5700 at v1 to 0.6736 at final) triggered more frequent "
+        "surgical patching—lowering paragraph preservation from 0.9385 to **0.1874**, raising total Writer tokens from "
+        "16,722.4 to **22,737.6** (latency 26.27 s vs. 20.83 s), trading down Answer Relevance (0.7808 vs. 0.8292 as "
+        "unsupported stylistic embellishments were pruned), and increasing internal regression rate to **0.2495** "
+        "(vs. 0.0127 in API ACV). Figure 14 visually contrasts these draft-to-final faithfulness trajectories and "
+        "verification token savings."
     )
 
     mb.add_figure(
         "jfig14_trainable_acv_comparison.png",
-        "End-to-end held-out evaluation on all N = 36 unseen test topics: (a) initial draft (v1) versus final "
-        "post-verification faithfulness across five architectures and (b) verification/decomposer API token overhead "
-        "versus final faithfulness showing S3-Surgical-Local achieving the highest grounding at USD 0 checker API cost.",
+        "End-to-end held-out evaluation on all N = 37 URL-disjoint unseen test topics: (a) initial draft (v1) versus "
+        "final post-verification faithfulness across five architectures and (b) verification/decomposer API token "
+        "overhead versus final faithfulness showing S3-Surgical-Local achieving the highest grounding at USD 0 checker "
+        "API cost.",
         width_inches=6.22,
     )
     mb.add_body(
         "Figure 14 visually confirms why `S3-Surgical-Local` resolves both the accuracy and cost bottlenecks of "
-        "modern RAG verification. Panel (a) highlights the clear jump from initial draft (0.898) to final verified "
-        "output (0.944) exclusively under the local discriminative verifier, whereas holistic `S3-Prose` stagnates "
-        "(0.785 → 0.784) and API `S3-Surgical` gains only +0.003 (0.854 → 0.857). Panel (b) locates `S3-Surgical-Local` "
-        "decisively above and to the left of API `S3-Surgical`, proving that eliminating external checker API tokens "
-        "(−31.6% verification tokens, 100% checker fee removal) simultaneously unlocks +8.77 pp higher factual "
-        "grounding—conclusively answering RQ5."
+        "modern RAG verification. Panel (a) highlights the clear jump from initial draft (0.890) to final verified "
+        "output (0.916) under the calibrated local discriminative verifier, whereas holistic `S3-Prose` regresses "
+        "(0.804 → 0.796) and API `S3-Surgical` edges up only +0.005 (0.845 → 0.850). Panel (b) locates "
+        "`S3-Surgical-Local` decisively above and to the left of API `S3-Surgical`, proving that eliminating external "
+        "checker API tokens (−21.5% verification tokens, 100% checker fee removal) simultaneously unlocks +6.62 pp "
+        "higher factual grounding—conclusively answering RQ5."
     )
 
     # =========================================================================
@@ -1452,43 +1496,49 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "{{C:niu2024ragtruth}} and MiniCheck {{C:tang2024minicheck}} demonstrated compact local checkers primarily "
         "for offline English detection, our closed-loop integration proves that a 278M-parameter Indonesian-adapted "
         "encoder (`mDeBERTa-v3-base`) not only surpasses a 120B-class external generative API checker (`gpt-oss-120b`) "
-        "by +8.77 pp in end-to-end faithfulness, but also eliminates external checker API cost entirely."
+        "by +6.62 pp in end-to-end faithfulness, but also eliminates external checker API cost entirely."
     )
 
     mb.add_h2("4.2 Interpreting the IndoNLI Distribution Shift and Strictness–Preservation Trade-Offs")
     mb.add_body(
-        "Reporting the `IndoNLI` transfer drop (0.4617 vs. 0.8094 zero-shot) alongside the +22.10 pp jump on "
-        "unseen long-context RAG claims carries practical lessons for NLP engineering. Fine-tuning exclusively on "
-        "multi-sentence Wikipedia retrieval chunks specializes encoder attention toward span localization and strict "
-        "extrinsic-detail rejection rather than short-sentence lexical inference—precisely reproducing the domain-"
-        "asymmetry phenomenon reported in MiniCheck {{C:tang2024minicheck}}. Multi-task joint training combining "
-        "`NusantaraClaim-16K` with `IndoNLI` {{C:mahendra2021indonli}} therefore offers a principled path toward "
-        "unifying both inference regimes. Equally practical is managing the strictness–preservation trade-off observed "
-        "in `S3-Surgical-Local` (0.3259 paragraph preservation vs. 0.9444 faithfulness): because all four local "
-        "verifiers are post-hoc temperature-calibrated (validation ECE 0.0189–0.0235 via Equation (4)), production "
-        "engineers can introduce a severity-aware patching threshold {{M:tau_patch}}—triggering surgical paragraph "
-        "edits only when {{M:p_patch_cond}} rather than rewriting minor `UNSUPPORTED` stylistic transitions—thereby "
-        "steering cleanly along the faithfulness–preservation Pareto frontier."
+        "Reporting the `IndoNLI` transfer improvement from pre-debiasing v1 (0.4617 / 0.4417) to v2 (**0.5947 / "
+        "0.5320**, +13.30 / +9.03 pp) alongside the persistent gap versus zero-shot `mDeBERTa-v3-xnli` (0.8094 / "
+        "0.7752) and the **+14.54 pp** jump on unseen long-context RAG claims carries practical lessons for NLP "
+        "engineering. Removing universal-quantifier shortcuts demonstrably restored genuine semantic inference, yet "
+        "fine-tuning exclusively on multi-sentence Wikipedia retrieval chunks still specializes encoder attention "
+        "toward span localization and extrinsic-detail rejection rather than short-sentence lexical inference—"
+        "mirroring the domain-asymmetry phenomenon reported in MiniCheck {{C:tang2024minicheck}}. Multi-task joint "
+        "training combining `NusantaraClaim-16K v2` with `IndoNLI` {{C:mahendra2021indonli}} therefore offers a "
+        "principled path toward unifying both inference regimes. Equally practical is managing the strictness–"
+        "preservation trade-off observed in `S3-Surgical-Local` (0.1874 paragraph preservation vs. 0.9164 "
+        "faithfulness): because all four local verifiers are post-hoc temperature-calibrated (validation ECE "
+        "0.0200–0.0394 via Equation (4)), production engineers can introduce a severity-aware patching threshold "
+        "{{M:tau_patch}}—triggering surgical paragraph edits only when {{M:p_patch_cond}} rather than rewriting minor "
+        "`UNSUPPORTED` stylistic transitions—thereby steering cleanly along the faithfulness–preservation Pareto frontier."
     )
 
     mb.add_h2("4.3 Limitations, Threats to Validity, and Pre-Registered Human Validation Protocol")
     mb.add_body(
-        "To uphold rigorous scientific transparency, we note four boundary conditions of the present study: "
+        "To uphold rigorous scientific transparency, we note five boundary conditions of the present study: "
         "(1) **Corpus Scope:** Evidence chunks derive from a frozen Indonesian Wikipedia snapshot across four cultural "
-        "domains; extending `NusantaraClaim-16K` to legal, biomedical, and breaking news domains remains future work. "
-        "(2) **Residual Contradiction Recall:** Although `mDeBERTa-v3-base` achieved 0.9408 F1 on `CULTURAL_OVERGEN` "
-        "and 0.8656 on `SUPPORTED`, held-out recall on subtle numeric/temporal `CONTRADICTED` claims remained more "
-        "modest (0.5116 held-out; 0.6400 stress test), reflecting numerical reasoning ceilings of 278M-parameter "
-        "encoders. (3) **Multi-Judge Triangulation vs. Independent Human Raters:** All primary evaluations rely on "
-        "three diverse automated judges (`gpt-6-luna`, frontier `gpt-6.2-sol`, and non-LLM `mDeBERTa-v3-xnli`) plus "
-        "external cross-evaluation on human-annotated `IndoNLI` {{C:mahendra2021indonli}}, with zero fabricated human "
-        "scores. While multi-judge triangulation mitigates single-evaluator bias {{C:godbole2025verify,tan2025judgebench}}, "
-        "subtle editorial fluency and cultural nuance ultimately benefit from human adjudication; accordingly, we "
-        "have pre-registered and released a complete Three-Task Human Validation Protocol in our public repository "
-        "(Task A: 420 four-class claim–evidence pairs; Task B: 24 blind pairwise article comparisons; Task C: 48 blind "
-        "sub-genre purity samples, targeting Cohen's/Fleiss' *κ* ≥ 0.70 with answer keys strictly withheld offline). "
-        "(4) **Decomposer API Dependency:** While external checker API calls are reduced by 100%, Stage 3 atomic "
-        "claim decomposition still invokes `gemini-3.5-flash-lite` (6,826.1 mean tokens); distilling a lightweight "
+        "domains; extending `NusantaraClaim-16K v2` to legal, biomedical, and breaking news domains remains future work. "
+        "(2) **Residual Contradiction Recall:** Although `mDeBERTa-v3-base` achieved 0.6484 F1 on `CULTURAL_OVERGEN` "
+        "and 0.8365 on `SUPPORTED` after shortcut removal, held-out recall on subtle numeric/temporal `CONTRADICTED` "
+        "claims remained modest (0.3305 held-out; 0.5200 stress test), reflecting numerical reasoning ceilings of "
+        "278M-parameter encoders. (3) **Residual LLM Edit Noise in Minimal-Pair Synthesis:** Qualitative spot-checking "
+        "of synthetic minimal-pair rewrites revealed occasional minor edit noise (roughly 1–2 sampled instances "
+        "introducing a subtle date shift alongside a scope edit), reinforcing the value of human verification on the "
+        "released test items. (4) **Multi-Judge Triangulation vs. Independent Human Raters:** All primary evaluations "
+        "rely on three diverse automated judges (`gpt-6-luna`, frontier `gpt-6.2-sol`, and non-LLM `mDeBERTa-v3-xnli`) "
+        "plus external cross-evaluation on human-annotated `IndoNLI` {{C:mahendra2021indonli}}, with zero fabricated "
+        "human scores. While multi-judge triangulation mitigates single-evaluator bias "
+        "{{C:godbole2025verify,tan2025judgebench}}, subtle editorial fluency and cultural nuance ultimately benefit "
+        "from human adjudication; accordingly, we have pre-registered and released a complete Three-Task Human "
+        "Validation Protocol in our public repository (Task A: 420 four-class claim–evidence pairs; Task B: 24 blind "
+        "pairwise article comparisons per comparison set; Task C: 48 blind sub-genre purity samples, targeting Cohen's/"
+        "Fleiss' *κ* ≥ 0.70 with answer keys strictly withheld offline; external campus scoring is pending). "
+        "(5) **Decomposer API Dependency:** While external checker API calls are reduced by 100%, Stage 3 atomic "
+        "claim decomposition still invokes `gemini-3.5-flash-lite` (7,825.2 mean tokens); distilling a lightweight "
         "local claim decomposer {{C:metropolitansky2025claimify}} will enable a completely offline verification loop."
     )
 
@@ -1511,8 +1561,8 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "contrasts baseline failure rates against our proposed closed-loop framework across six decisive operational "
         "indicators: in-domain false refusals plunge from **24.78% to 0.43%**, retrieval Precision@10 climbs from "
         "**50.25% to 91.00%**, adversarial 5-class detection F1 advances from **82.86% (API prose reviewer) to "
-        "89.34% (local encoder + URL guard)**, held-out article faithfulness jumps from **76.40% (Hybrid RAG) to "
-        "94.44%**, independent non-LLM NLI entailment nearly doubles from **32.22% to 60.65%**, and external checker "
+        "88.08% (local encoder + URL guard)**, held-out article faithfulness jumps from **78.58% (Hybrid RAG) to "
+        "91.64%**, independent non-LLM NLI entailment rises from **38.38% to 56.76%**, and external checker "
         "API cost share drops from **100.00% to 0.00%**. Panel (b) ties these quantitative milestones directly to "
         "RQ1 through RQ5, showing clearly how hybrid retrieval, sub-genre purity auditing, surgical paragraph "
         "patching, domain-trained local encoders, and zero-API verification reinforce one another into a coherent, "
@@ -1539,18 +1589,20 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "diagonal self-preference leniency bias."
     )
     mb.add_body(
-        "Answering RQ4 and RQ5, constructing the 16,000-row, four-class, 100% topic-disjoint `NusantaraClaim-16K` "
-        "training corpus enabled compact consumer-GPU encoders (RTX 4070, 8 GB VRAM) to surpass zero-shot NLI by "
-        "+22.10 pp in three-class NLI F1 (`mDeBERTa-v3-base`: 0.8070 four-class Macro-F1, 0.9408 `CULTURAL_OVERGEN` "
-        "F1, and 0.8934 adversarial stress F1) while exposing a genuine RAG-versus-short-sentence NLI distribution "
-        "shift on `IndoNLI`. When embedded closed-loop inside `Trainable ACV-RAG (S3-Surgical-Local)` on 36 completely "
-        "unseen test topics, the locally calibrated `mDeBERTa-v3-base` verifier established the highest factual "
-        "grounding across both independent judges (0.9444 `gpt-6-luna` faithfulness, +8.77 pp over API ACV at "
-        "*p* = 0.000284; 0.6065 non-LLM Local NLI, +11.20 pp) while cutting verification-stage tokens by 31.6% and "
-        "eliminating external checker API fees completely. Future research will investigate multi-task joint training "
-        "unifying `NusantaraClaim-16K` with `IndoNLI`, severity-calibrated patching thresholds to balance faithfulness "
-        "with paragraph preservation, lightweight local claim-decomposer distillation for fully offline execution, "
-        "and campus execution of our pre-registered three-task human adjudication protocol."
+        "Answering RQ4 and RQ5, constructing the 16,000-row, four-class, 100% topic-, URL-, and evidence-disjoint "
+        "`NusantaraClaim-16K v2` training corpus with minimal-pair contrastive debiasing lowered claim-only TF-IDF "
+        "`CULTURAL_OVERGEN` F1 from 0.9150 to 0.4661 and enabled compact consumer-GPU encoders (RTX 4070, 8 GB VRAM) "
+        "to surpass zero-shot NLI by +14.54 pp in three-class NLI F1 (`mDeBERTa-v3-base`: 0.6718 four-class Macro-F1, "
+        "0.8286 binary Macro-F1, 0.6484 `CULTURAL_OVERGEN` F1, and 0.8808 adversarial stress F1) while lifting "
+        "external `IndoNLI` transfer by +13.30 / +9.03 pp over pre-debiasing v1 (to 0.5947 / 0.5320). When embedded "
+        "closed-loop inside `Trainable ACV-RAG (S3-Surgical-Local)` on 37 completely URL-disjoint unseen test topics, "
+        "the locally calibrated `mDeBERTa-v3-base` verifier established the highest factual grounding across both "
+        "independent judges (0.9164 `gpt-6-luna` faithfulness, +6.62 pp over API ACV at *p* = 0.000254; 0.5676 "
+        "non-LLM Local NLI, +10.27 pp; 100.0% counterfactual adherence) while cutting verification-stage tokens by "
+        "21.5% and eliminating external checker API fees completely. Future research will investigate multi-task joint "
+        "training unifying `NusantaraClaim-16K v2` with `IndoNLI`, severity-calibrated patching thresholds to balance "
+        "faithfulness with paragraph preservation, lightweight local claim-decomposer distillation for fully offline "
+        "execution, and campus execution of our pre-registered three-task human adjudication protocol."
     )
 
     # =========================================================================
@@ -1578,7 +1630,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
     )
 
     # =========================================================================
-    # REFERENCES (45 Verified Sequential IEEE References)
+    # REFERENCES (50 Verified Sequential IEEE References)
     # =========================================================================
     mb.add_references_section()
 
@@ -1648,7 +1700,7 @@ def run_strict_preflight_assertions(docx_path: Path, mb: JUTIFManuscriptBuilder)
     print(f"  Body Words (excl.)  : {body_words} (JUTIF minimum: >=4,000)")
     print(f"  Native OMML <oMath> : {omml_count} (8 display equations + inline symbols)")
     print(f"  Tables / Figures    : {mb.table_count} academic tables + Algorithm 1 + Checklist | {mb.fig_count} figures (300 DPI)")
-    print(f"  References (IEEE)   : {len(mb.cites.ordered_keys)}/{len(REFERENCE_CATALOG)} (100% bijective sequential [1]..[45])")
+    print(f"  References (IEEE)   : {len(mb.cites.ordered_keys)}/{len(REFERENCE_CATALOG)} (100% bijective sequential [1]..[{len(REFERENCE_CATALOG)}])")
     print("  Section Proportions :")
     for k, v in mb.section_word_counts.items():
         if k not in ("FRONT_MATTER", "REFERENCES"):

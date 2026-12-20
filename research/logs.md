@@ -239,3 +239,71 @@ Dokumen ini mencatat secara kronologis seluruh proses berpikir ilmiah, perubahan
 
 ### Langkah Berikutnya (Fase 8 — Validasi Manusia & Naskah Final)
 * Membagikan 3 paket evaluasi manusia (*0% fabrikasi*: `Task A` klaim, `Task B` artikel *blind*, `Task C` audit sub-genre `48` topik) ke 2–3 rater kampus + Dospem (*Adjudicator*), lalu menjalankan `.\venv\Scripts\python.exe src/evaluation/statistical_analysis.py --human-irr --v3` untuk melampirkan **Cohen's $\kappa$ / Fleiss' $\kappa$** ke manuskrip IMRaD final.
+
+---
+
+## [2026-12-20] Entry #08 — Audit Forensik 4 Temuan `NusantaraClaim-16K`, Probe GPU RTX 4070, & Perencanaan Opsi 2 (Dataset v2 — Belum Dijalankan)
+
+### Kondisi & Progres Saat Ini
+1. **Sinkronisasi Handoff:** Membaca penuh `MASTERCHAT_HANDOFF_ACV_RAG_JUTIF.md` (status Google Forms v3.0 *live*, ekspansi 50 referensi IEEE + Figure 1–3 + layout Section 2 manuskrip JUTIF, dan 4 temuan audit integritas dataset). Branch `research` berada di HEAD `4db99d2` dengan file pembaruan 17–20 Desember masih *uncommitted*.
+2. **Verifikasi Empiris 4 Temuan Audit pada Data Mentah & 4 Checkpoint Lokal (`RTX 4070`, *Read-Only*):**
+   * **Temuan #1 (3-Class NLI Mapping Mismatch):** `build_training_dataset.py` (L45), `evaluate_verifiers.py` (L160–180), dan seluruh `dataset_16k/*.jsonl` memetakan `CULTURAL_OVERGEN -> contradiction` (`8.000` Entailment, `5.379` Neutral, `2.621` Contradiction = `1.729 CONTRADICTED + 892 CULTURAL_OVERGEN`), sedangkan banner Figure 3 (`generate_jutif_figures.py` L351) dan draf Q1 (`generate_q1_manuscript_docx.py` L1279) masih menulis `UNSUP / CULT_OVER -> Neutral`.
+   * **Temuan #2 (Cross-Split Evidence & URL Overlap):** Dikonfirmasi `207` `evidence_text` unik overlap `train ∩ test` (`525/2.000 = 26,25%` baris `test`; `615/2.000 = 30,75%` vs `train ∪ val`), `16` exact pair `train ∩ test` (`9` `train ∩ val`, `6` `val ∩ test`), `42` duplikat intra-`train` (`0` `val`, `1` `test`), serta `23/36` topik test berbagi `>=1` URL Wikipedia dengan `train` (`13/36` topik / `670` baris 100% URL-disjoint). Uji sensitivitas membuktikan **0 inflasi optimistis**: `mDeBERTa-v3-base` (`T=1.3005`) mencatat 4c Macro-F1 `0.8070` (`all_test` `2.000`), `0.8036` (`unseen_ev_vs_train` `1.475`), `0.8080` (`unseen_ev_vs_train_val` `1.385`), `0.8128` (`13` topik 100% URL-disjoint `670`), dan `0.8018` (`dedup_conflict_free` `1.977`). Pada *end-to-end* Table 8 (`13` topik 100% URL-disjoint), `S3-Surgical-Local` meraih Faithfulness `0.9487` / Local NLI `0.6346` vs `S3-Surgical (API)` `0.8499` (`+9.89 pp`, `Wilcoxon p = 0.009766`), `S3-Prose` `0.7978` (`p = 0.000488`), `B2` `0.7683` (`p = 0.000244`), dan `B1` `0.8327` (`p = 0.020996`). Google Form Task A (`420` baris: `320` test + `100` audit train) mencatat `189` baris `in_train_ev`, `105` pasangan persis di `train`, dan `0` dari 6 ID konflik.
+   * **Temuan #3 (3 Pasang Konflik Label):**
+     - `train` `NC16K_01393` (`CONTRADICTED`) vs `train` `NC16K_09468` (`UNSUPPORTED`) — *"Pulau Samosir terletak di tengah Danau Toba."* (ground truth: `UNSUPPORTED`).
+     - `train` `NC16K_07145` (`CONTRADICTED`) vs `train` `NC16K_11667` (`UNSUPPORTED`) — *"Sebagian besar atap Rumah Gadang kini telah berganti menjadi seng."* (ground truth: `UNSUPPORTED`).
+     - `train` `NC16K_10183` (`CONTRADICTED`, `L_B08`) vs `test` `NC16K_14426` (`SUPPORTED`, `H_W05`) — *"Gunung Bromo berada di Jawa Timur."* (ground truth: `SUPPORTED`; error akibat re-alignment `_align_evidence_top_k()`; 3 dari 4 model — `mDeBERTa-v3` `0.8400`, `IndoBERT-large` `0.8220`, `XLM-R` `0.8777` — memprediksi `SUPPORTED` benar pada `NC16K_14426`, hanya `IndoBERT-base` meleset ke `CONTRADICTED` `0.5170`).
+   * **Temuan #4 (`CULTURAL_OVERGEN` Synthetic Dominance & Shortcut Probe):** `560/634` (`88,3%` train) dan `140/151` (`92,7%` test) adalah sintetis `hard_negative_cultural_overgen` dengan penanda *universal quantifier* pada `99,6%` train & `98,6%` test sintetis vs `14,9%` train & `0,0%` (`0/11`) test natural (`1,5%–1,8%` pada `SUPPORTED`). TF-IDF Claim-Only Probe meraih `0.9150` F1 pada `CULTURAL_OVERGEN` (`97,86%` recall sintetis vs `27,27%` natural). Zero-Evidence Neural Probe (`evidence=""`) menjatuhkan `SUPPORTED` recall `mDeBERTa-v3` `87,9% -> 8,4%` dan 4c Macro-F1 `0.8070 -> 0.3698` (bukti grounding inti valid), namun recall `CULTURAL_OVERGEN` sintetis tanpa bukti tetap `100,0%` (`mDeBERTa-v3` & `XLM-R`), `98,6%` (`IndoBERT-large`), dan `95,0%` (`IndoBERT-base`, empty F1 `0.9210` vs full `0.9338`). Pada irisan `Natural-Only` (`n=1.664`), `mDeBERTa-v3` tetap unggul jauh pada Binary Macro-F1 (`0.8303` vs Zero-Shot `0.6515`, `+17.88 pp`; `11/11` natural `CULTURAL_OVERGEN` tertangkap sebagai halusinasi), namun 4c Macro-F1 natural turun ke `0.5435` (`CONTRADICTED` natural recall `12,9%` vs sintetis `95,7%`; `CULTURAL_OVERGEN` natural `36,4%` vs sintetis `99,3%`). Stress Suite `evaluate_verifiers.py` L306 juga ditemukan memakai slice `[:25]` berurutan.
+3. **Dry-Run Clustering URL + Chunk-Hash:** `230` topik *in-domain* terpetakan menjadi `106` klaster independen (`Train 165` / `Val 28` / `Test 37` topik) dengan **`0` URL overlap & `0` `evidence_text` overlap**.
+
+### Keputusan & Perubahan Rencana
+* Peneliti menyetujui **Opsi 2 (`NusantaraClaim-16K v2`)** dengan batas biaya OpenAI **`<= USD 1.00`** (estimasi riil `~$0.25–$0.50` dari sisa saldo eksisting `~$2.01`; `$0` OpenRouter; `$0` Gemini Free Tier) dan durasi GPU RTX 4070 `~2,5–3 jam`.
+* Google Forms v3.0 dikonfirmasi **belum mulai diisi** oleh rater/Dosen Pembimbing, sehingga aman disinkronkan setelah v2 selesai (**Task A**, **Task B-Local**, **Kalibrasi 18 butir**).
+* **Status Eksekusi:** **DITUNDA KE BESOK PAGI** sesuai permintaan peneliti (belum ada kode, dataset, model, API, atau manuskrip yang diubah malam ini). Seluruh runbook teknis V2-0 s.d. V2-6 didokumentasikan di [`research/DATASET_V2_OPSI2_PLAN.md`](./DATASET_V2_OPSI2_PLAN.md).
+* **Pengingat Validasi Eksternal:** Klaim validasi eksternal tetap **ditahan** dari `Introduction` hingga pengisian Google Forms v3.0 selesai dan dihitung lewat `statistical_analysis.py --human-irr --v3`.
+
+### Langkah Berikutnya
+* Besok pagi: eksekusi **Fase V2-0 s.d. V2-6** sesuai [`research/DATASET_V2_OPSI2_PLAN.md`](./DATASET_V2_OPSI2_PLAN.md) dimulai dari backup v1 dan `--dry-run` sintesis v2.
+
+---
+
+## Entry #09 — 2026-12-20: Eksekusi Penuh Opsi 2 (`NusantaraClaim-16K v2`, Retrain 4 Backbone, Held-Out `N=37`, Revisi JUTIF DOCX/PDF, & Persiapan CSV Human Eval v2)
+
+### Ringkasan Eksekusi & Biaya Riil
+Seluruh fase **V2-0 s.d. V2-6** dari [`research/DATASET_V2_OPSI2_PLAN.md`](./DATASET_V2_OPSI2_PLAN.md) telah selesai dijalankan pada branch lokal `research` di GPU **NVIDIA GeForce RTX 4070 Laptop GPU** (`8 GB VRAM`).
+* **Total Biaya OpenAI Kumulatif:** **`$0.3228`** (jauh di bawah batas yang disetujui `<= USD 1.00`):
+  * `synth-v2` (`gpt-6-luna`, `reasoning_effort="none"`, `1.168` req, `0` error): `$0.1742`
+  * `synth-v2-minpair` (`gpt-6-luna`, `reasoning_effort="none"`, `301` req, `0` error): `$0.0566`
+  * Judge 1 `openai_sync_judge.py` (`N=37`, `111/111`, `0` error): `$0.0920`
+* **Biaya OpenRouter & Gemini:** `$0.00` (Gemini Free Tier `gemini-3.5-flash-lite` + GPU lokal).
+
+### Capaian Utama per Fase
+1. **V2-0 — Backup v1:** Snapshot v1 diamankan ke `research/results/archive_v1/` (termasuk `dataset_16k_v1/` dan `v1_natural_neg_labels.json` berisi `8.368` label natural negatif untuk dipakai ulang `$0`).
+2. **V2-1 — `NusantaraClaim-16K v2` (`ALL GATE ASSERTIONS PASSED`):**
+   * *Clustering* `106` klaster URL + chunk-hash menghasilkan **`Train 12.000 (165 topik) / Val 2.000 (28 topik) / Test 2.000 (37 topik)`** dengan **`0` topic overlap, `0` URL overlap, `0` evidence overlap, `0` duplikat persis, `0` konflik label**.
+   * Komposisi label: `SUPPORTED = 8.000 (50,0%)`, `UNSUPPORTED = 5.466 (34,2%)`, `CONTRADICTED = 1.695 (10,6%)`, `CULTURAL_OVERGEN = 839 (5,2%)` (`13.357` natural `83,5%` / `2.643` sintetis terdebias `16,5%`: `2.060` HN + `583` CS Pos).
+   * *Debiasing minimal-pair contrastive* memangkas penanda *universal quantifier* `CULTURAL_OVERGEN` dari `99,6% / 98,6%` (v1) menjadi **`3,34%` train / `0,74%` test (`0,0%` sintetis test)** dan memangkas TF-IDF Claim-Only `CULTURAL_OVERGEN` F1 dari **`0.9150` menjadi `0.4661` (`−44,89 pp`)**.
+3. **V2-2 — Pelatihan Ulang 4 Backbone Lokal (`2j 0m 37d`, Best Epoch = 4 semua model, `0` NaN/OOM):**
+   * `indobert_base`: `629.3 s`, Val Acc `0.7720`, Val Macro-F1 `0.6409`, `T*=1.6269`, ECE `0.1051 -> 0.0255`.
+   * `xlmr_base`: `789.3 s`, Val Acc `0.7765`, Val Macro-F1 `0.6621`, `T*=1.2545`, ECE `0.0546 -> 0.0288`.
+   * `indobert_large`: `3322.5 s`, Val Acc `0.7830`, Val Macro-F1 `0.6606`, `T*=1.5145`, ECE `0.0914 -> 0.0200`.
+   * **`mdeberta_v3_base` (terbaik):** `2124.8 s`, Val Acc `0.8095`, Val Macro-F1 **`0.7047`**, `T*=1.3141`, ECE `0.0725 -> 0.0394`.
+4. **V2-3 — Evaluasi Multi-Benchmark & Audit Shortcut (`research/results/dataset_v2_shortcut_and_integrity_audit.json`):**
+   * **`mdeberta_v3_base` Held-Out Test (`N=2.000`):** 4c Acc **`0.7515`**, 4c Macro-F1 **`0.6718`**, Binary Macro-F1 **`0.8286`** (McNemar vs Zero-Shot `0.6895`: `423` vs `147`, `p=0.0`), 3c NLI **`0.7317`** (`+14.54 pp` vs ZS `0.5863`), `CULTURAL_OVERGEN` F1 **`0.6484`**, Natural-Only Bin F1 **`0.8120`** (`7/8` nat CULT tertangkap), Stress Suite `seed=42` (`N=200`) F1 **`0.8808`** (`Spec 0.9200`, `cult 0.96`, `url 1.00`, `unsup 0.92`, `contra 0.52`).
+   * **Zero-Evidence Probe (`evidence=""`):** Recall `CULTURAL_OVERGEN` sintetis anjlok dari `100,0%` (v1) ke **`27,34%`** (`mDeBERTa-v3`, **`−72,66 pp`**), `17,19%` (`IndoBERT-base`), `35,94%` (`IndoBERT-large`), `50,00%` (`XLM-R-base`).
+   * **Transfer `IndoNLI` (v1 → v2):** `mdeberta_v3_base` naik **`0.4617 -> 0.5947` (`+13,30 pp`)** pada `test_lay` dan **`0.4417 -> 0.5320` (`+9,03 pp`)** pada `test_expert`.
+5. **V2-4 — End-to-End `S3-Surgical-Local` (`N=37` topik 100% URL-disjoint):**
+   * **`S3-Surgical-Local` (`mDeBERTa-v3-base`, USD 0 Check):** Faithfulness v1 `0.8903` → final **`0.9164`** (vs `S3-Surgical` API `0.8502`, **`+6.62 pp`**, Wilcoxon `p = 0.000254`; vs `S3-Prose` `0.7963`, **`+12.01 pp`**, `p = 4.07e-10`; vs `B1` `0.8244`, `p = 0.000444`; vs `B2` `0.7858`, `p = 1.83e-8`), Local NLI **`0.5676`** (`+10.27 pp` vs API `0.4649`), CAR **`100.0%`**, Verif/Decomp Tok **`7,825.2`** (`−21.5%` vs API `9,970.5`), Total Tok `22,737.6`, Lat `26.27 s`, Pres `0.1874`, Reg `0.2495`, VAP `0.5700 -> 0.6736`.
+6. **V2-5 — Verifikasi CSV Human Eval v2 (Lokal):**
+   * `research/results/human_eval_taskA_gold_test.csv`: `420` baris, `0` `#ERROR!`, `0` sel wajib kosong, **`136` baris `evidence_text` diawali `=`** (WAJIB unggah mode **`RAW`** ke Google Sheets Kit v3.0 sebelum menyegarkan form Task A & Kalibrasi Dosen!).
+   * `research/results/human_eval_taskB_local_sheet.csv`: `24` pasang, `0` `#ERROR!`, `0` sel wajib kosong, `0` sel diawali `=`.
+   * Plugin Google Workspace (`gsheets`/`gdocs`/`gdrive`) belum tersambung di sesi ini; panduan unggah manual mode `RAW` dicatat di `MASTERCHAT_HANDOFF_ACV_RAG_JUTIF.md` Bagian 6.
+7. **V2-6 — Perbaikan Temuan #1 + Pembaruan Grafik & Manuskrip JUTIF:**
+   * Temuan #1 (`SUPPORTED -> Entailment`, `UNSUPPORTED -> Neutral`, `CONTRADICTED ∪ CULTURAL_OVERGEN -> Contradiction`) diperbaiki di `jfig03_dataset_construction_pipeline.png`, `generate_q1_manuscript_docx.py` (L1279), dan narasi/tabel `generate_jutif_manuscript.py`.
+   * Seluruh 15 grafik 300 DPI diperbarui dan diperiksa visual (termasuk perapian *padding* `jfig02`, posisi label scatter `jfig14`, dan kartu RQ4 `jfig15`).
+   * Rebuild DOCX (`214` kata abstrak, `9.489` kata badan utama, `49` OMML `<oMath>`, `50/50` IEEE bijektif `[1]..[50]`) + ekspor PDF Word COM (`36` halaman, `3.141.915` byte, `SHA-256` identik di `research/manuscript/` dan `everythingaboutdocs/`, `0` kebocoran token terlarang/markdown/placeholder/istilah informal).
+   * Catatan jujur di Section 4.3 mengenai *minor LLM edit noise* pada ~1–2 contoh *minimal-pair* sintetis yang memperkuat urgensi validasi manusia Task A.
+
+### Catatan Wajib yang Tetap Ditahan
+* **Validasi Eksternal Manusia:** **BELUM** ditambahkan ke `Introduction` karena Google Forms v3.0 belum diisi oleh pengecek eksternal. Setelah terisi, jalankan `.\venv\Scripts\python.exe src/evaluation/statistical_analysis.py --human-irr --v3`.
+* **Zero-Touch Production & Remote:** Seluruh perubahan tetap di branch lokal `research`; `main`, kode produksi, `docs_magang/`, `static/covers/`, `*_key.json`, `research/models/`, dan remote `origin` tidak disentuh.

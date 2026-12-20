@@ -140,27 +140,27 @@ def _bootstrap_ci_err(series: pd.Series, n_boot: int = 2000, seed: int = 42) -> 
 # Scale in Word (6.22 in) = 0.71x -> effective box font = 7.3 to 8.8 pt!
 # -----------------------------------------------------------------------------
 def jfig01_rag_and_acv_conceptual_flow() -> None:
-    fig, ax = plt.subplots(figsize=(9.2, 8.0))
+    fig, ax = plt.subplots(figsize=(9.2, 9.05))
     ax.set_xlim(0, 10.2)
-    ax.set_ylim(0, 8.4)
+    ax.set_ylim(-1.14, 8.4)
     ax.axis("off")
 
     lanes = [
-        (0.10, 6.05, 10.0, 2.20, "#F2F6FA", "#A9CCE3", "(a) Standard / Hybrid RAG Pipeline (Single-Pass B1 / B2)"),
-        (0.10, 3.65, 10.0, 2.15, "#FDF3F2", "#E6B0AA", "(b) Holistic Multi-Agent Review Pipeline (S2 / S3-Prose / Self-RAG)"),
-        (0.10, 0.15, 10.0, 3.25, "#EDF8F4", "#82C9B4", "(c) Proposed Trainable ACV-RAG Pipeline (S3-Surgical-Local, USD 0 Checker API)"),
+        (0.10, 6.05, 10.0, 2.20, "#F2F6FA", "#A9CCE3", "(a) Standard / Hybrid RAG Pipeline (B1 / B2; Lewis et al., 2020; Wang et al., 2024)"),
+        (0.10, 3.65, 10.0, 2.15, "#FDF3F2", "#E6B0AA", "(b) Holistic Multi-Agent Review (S2 / Self-RAG; Asai et al., 2024; Cemri et al., 2025)"),
+        (0.10, 0.15, 10.0, 3.25, "#EDF8F4", "#82C9B4", "(c) Proposed Trainable ACV-RAG (S3-Surgical-Local; Min et al., 2023; Tang et al., 2024)"),
     ]
     for lx, ly, lw_b, lh, lfc, lec, ltxt in lanes:
         ax.add_patch(FancyBboxPatch((lx, ly), lw_b, lh, boxstyle="round,pad=0.02,rounding_size=0.06",
                                     facecolor=lfc, edgecolor=lec, linewidth=1.3, zorder=1))
         ax.text(lx + 0.18, ly + lh - 0.25, ltxt, ha="left", va="center",
-                fontsize=10.6, fontweight="bold", color="#1B2631", zorder=2)
+                fontsize=9.65, fontweight="bold", color="#1B2631", zorder=2)
 
     # Lane (a): 4 generous wide boxes inside 10.0 width
     ya, ha = 6.24, 1.46
     _draw_box(ax, 0.28, ya, 2.02, ha, "Topic Query (q)", "Indonesian factual\nor cultural prompt", fc="white", ec=BLUE, title_fs=10.4, sub_fs=9.1)
-    _draw_box(ax, 2.60, ya, 2.38, ha, "Retrieval Stage", "Dense (B1) or Hybrid\nBM25+RRF+Rerank", fc="white", ec=BLUE, title_fs=10.4, sub_fs=9.1)
-    _draw_box(ax, 5.28, ya, 2.15, ha, "Writer LLM", "Draft generation\nP(y | q, E_k)", fc="white", ec=BLUE, title_fs=10.4, sub_fs=9.1)
+    _draw_box(ax, 2.60, ya, 2.38, ha, "Retrieval Stage", "Dense (B1) or Hybrid\nBM25+RRF (Eq. 5–6)", fc="white", ec=BLUE, title_fs=10.4, sub_fs=9.1)
+    _draw_box(ax, 5.28, ya, 2.15, ha, "Writer LLM", "Draft generation\nP(y | q, E_k) (Eq. 7)", fc="white", ec=BLUE, title_fs=10.4, sub_fs=9.0)
     _draw_box(ax, 7.73, ya, 2.19, ha, "Unverified Output", "No claim audit;\nlatent hallucinations", fc="#FBECEC", ec=CRIMSON, title_color=CRIMSON, title_fs=10.4, sub_fs=9.1)
     for x1, x2 in [(2.30, 2.60), (4.98, 5.28), (7.43, 7.73)]:
         _arrow(ax, x1, ya + ha / 2, x2, ya + ha / 2, color=BLUE)
@@ -177,9 +177,9 @@ def jfig01_rag_and_acv_conceptual_flow() -> None:
 
     # Lane (c): 2-row serpentine layout (3 boxes top + 2 boxes bottom)
     yc_top, hc = 1.70, 1.15
-    _draw_box(ax, 0.28, yc_top, 2.98, hc, "1. Hybrid + OOC Gate", "BM25 + RRF + Reranker\nHonest OOC abstention", fc="white", ec=TEAL, title_color=TEAL, title_fs=10.4, sub_fs=9.1)
+    _draw_box(ax, 0.28, yc_top, 2.98, hc, "1. Hybrid + OOC Gate", "RRF + Rerank (Eq. 5–6)\nHonest OOC abstention", fc="white", ec=TEAL, title_color=TEAL, title_fs=10.4, sub_fs=9.1)
     _draw_box(ax, 3.60, yc_top, 2.98, hc, "2. Atomic Decomposer", "Split body & footer;\nclaims C = {(c_j, p_j, s_j)}", fc="white", ec=TEAL, title_color=TEAL, title_fs=10.4, sub_fs=9.1)
-    _draw_box(ax, 6.92, yc_top, 3.00, hc, "3. Local 4-Class Verifier", "mDeBERTa-v3 (T*, Eq. 4)\nBlind check | USD 0 API", fc="#E8F8F5", ec=TEAL, title_color=NAVY, lw=2.0, title_fs=10.4, sub_fs=9.1)
+    _draw_box(ax, 6.92, yc_top, 3.00, hc, "3. Local 4-Class Verifier", "mDeBERTa-v3 (T*, Eq. 4, 8)\nBlind check | USD 0 API", fc="#E8F8F5", ec=TEAL, title_color=NAVY, lw=2.0, title_fs=10.4, sub_fs=9.1)
     _arrow(ax, 3.26, yc_top + hc / 2, 3.60, yc_top + hc / 2, color=TEAL, lw=2.0)
     _arrow(ax, 6.58, yc_top + hc / 2, 6.92, yc_top + hc / 2, color=TEAL, lw=2.0)
 
@@ -188,10 +188,21 @@ def jfig01_rag_and_acv_conceptual_flow() -> None:
               "Edit failing paragraphs only | Diff Guard\n+ USD 0 Footer URL Whitelist Guard",
               fc="white", ec=TEAL, title_color=TEAL, title_fs=10.4, sub_fs=9.1)
     _draw_box(ax, 0.28, yc_bot, 4.45, hc, "5. Verified Grounded Output",
-              "0.9444 Faithfulness (+8.77 pp vs. API)\n0.6065 Local NLI | USD 0 Checker Cost",
+              "0.9164 Faithfulness (+6.62 pp vs. API)\n0.5676 Local NLI | USD 0 Checker Cost",
               fc="#D1F2EB", ec=TEAL, title_color=NAVY, lw=2.0, title_fs=10.4, sub_fs=9.1)
     _arrow(ax, 8.42, yc_top, 8.42, yc_bot + hc + 0.02, color=TEAL, lw=2.0)
     _arrow(ax, 5.25, yc_bot + hc / 2, 4.73, yc_bot + hc / 2, color=TEAL, lw=2.0)
+
+    ref_box1 = FancyBboxPatch((0.10, -1.04), 10.0, 1.02, boxstyle="round,pad=0.02,rounding_size=0.05",
+                              facecolor="#F8FAFC", edgecolor=NAVY, linewidth=1.2, zorder=2)
+    ax.add_patch(ref_box1)
+    ax.text(
+        0.26, -0.53,
+        "Literature Grounding: (a) RAG & RRF (Lewis et al., 2020; Cormack et al., 2009; Wang et al., 2024);\n"
+        "(b) Self-RAG, MAST & Self-Bias (Asai et al., 2024; Cemri et al., 2025; Panickssery et al., 2024);\n"
+        "(c) Atomic Claim Decomp. & Local Encoders (Min et al., 2023; Niu et al., 2024; Tang et al., 2024).",
+        ha="left", va="center", fontsize=8.45, color="#1C2833", linespacing=1.34, zorder=3
+    )
 
     out_p = OUT_DIR / "jfig01_rag_and_acv_conceptual_flow.png"
     fig.savefig(out_p)
@@ -200,12 +211,12 @@ def jfig01_rag_and_acv_conceptual_flow() -> None:
 
 
 # -----------------------------------------------------------------------------
-# FIGURE 2: Master Research Methodology Flowchart (figsize 9.0x6.2)
+# FIGURE 2: Master Research Methodology Flowchart (figsize 9.0x7.35)
 # -----------------------------------------------------------------------------
 def jfig02_master_methodology_flowchart() -> None:
-    fig, ax = plt.subplots(figsize=(9.0, 6.2))
+    fig, ax = plt.subplots(figsize=(9.0, 7.35))
     ax.set_xlim(0, 10.2)
-    ax.set_ylim(0, 6.4)
+    ax.set_ylim(-1.30, 6.4)
     ax.axis("off")
 
     w, h = 3.02, 2.35
@@ -226,9 +237,9 @@ def jfig02_master_methodology_flowchart() -> None:
     )
     _draw_box(
         ax, xs[2], y_top, w, h,
-        "Four-Stage Corpus\n(NusantaraClaim-16K)",
-        "48.7k raw -> dedup (>0.88)\n4-class Schema 2 + HN\n16,000 rows | 0 topic leak",
-        fc="#F4F8FB", ec=TEAL, badge="Stage 3 (Sec. 2.3)", badge_fc=TEAL, title_fs=10.6, sub_fs=9.1
+        "Four-Stage Corpus\n(NusantaraClaim-\n16K v2)",
+        "48.7k raw -> URL+chunk split\n4-class v2 minpair + HN\n16,000 rows | 0 URL/ev leak",
+        fc="#F4F8FB", ec=TEAL, badge="Stage 3 (Sec. 2.3)", badge_fc=TEAL, title_fs=10.1, sub_fs=9.0
     )
     _draw_box(
         ax, xs[2], y_bot, w, h,
@@ -245,7 +256,7 @@ def jfig02_master_methodology_flowchart() -> None:
     _draw_box(
         ax, xs[0], y_bot, w, h,
         "Five-Suite & 3-Judge\nEmpirical Evaluation",
-        "1,956 exp + 60 prod + IndoNLI\n3 Judges (Luna, Sol, NLI)\nFriedman, Wilcoxon, McNemar",
+        "1,957 exp + 60 prod + IndoNLI\n3 Judges (Luna, Sol, NLI)\nFriedman, Wilcoxon, McNemar",
         fc="#FDF8F0", ec=AMBER, badge="Stage 6 (Sec. 2.6)", badge_fc=AMBER, title_fs=10.6, sub_fs=9.1
     )
 
@@ -255,6 +266,18 @@ def jfig02_master_methodology_flowchart() -> None:
     _arrow(ax, xs[2], y_bot + h / 2, xs[1] + w, y_bot + h / 2, color=TEAL, lw=2.0)
     _arrow(ax, xs[1], y_bot + h / 2, xs[0] + w, y_bot + h / 2, color=NAVY, lw=2.0)
 
+    ref_box2 = FancyBboxPatch((0.22, -1.20), 9.76, 1.30, boxstyle="round,pad=0.02,rounding_size=0.05",
+                              facecolor="#F8FAFC", edgecolor=NAVY, linewidth=1.2, zorder=2)
+    ax.add_patch(ref_box2)
+    ax.text(
+        0.38, -0.55,
+        "Framework: Adapted from Design Science Research Methodology (DSRM; Peffers et al., JMIS 2007).\n"
+        "St. 1 & 3 Provenance: Xu et al., 2024; Kirichenko et al., 2025; Min et al., 2023; Niu et al., 2024.\n"
+        "St. 3–4 Corpus & Encoders: Tang et al., 2024; Wilie et al., 2020; Conneau et al., 2020; He et al., 2023.\n"
+        "St. 4–6 Methods & Eval: Guo et al., 2017; Cormack et al., 2009; Lewis et al., 2020; Godbole & Jia, 2025.",
+        ha="left", va="center", fontsize=8.35, color="#1C2833", linespacing=1.34, zorder=3
+    )
+
     out_p = OUT_DIR / "jfig02_master_methodology_flowchart.png"
     fig.savefig(out_p)
     plt.close(fig)
@@ -262,12 +285,12 @@ def jfig02_master_methodology_flowchart() -> None:
 
 
 # -----------------------------------------------------------------------------
-# FIGURE 3: Dataset Construction Pipeline (figsize 9.0x6.7)
+# FIGURE 3: Dataset Construction Pipeline (figsize 9.0x7.45)
 # -----------------------------------------------------------------------------
 def jfig03_dataset_construction_pipeline() -> None:
-    fig, ax = plt.subplots(figsize=(9.0, 6.7))
+    fig, ax = plt.subplots(figsize=(9.0, 7.45))
     ax.set_xlim(0, 10.2)
-    ax.set_ylim(0, 7.1)
+    ax.set_ylim(-0.68, 7.1)
     ax.axis("off")
 
     w, h = 3.02, 2.15
@@ -283,25 +306,25 @@ def jfig03_dataset_construction_pipeline() -> None:
     _draw_box(
         ax, xs[1], y1, w, h,
         "Natural Claim\nExtraction",
-        "Multi-arm judge traces\n48.7k raw (-20 conflicts)\n-> 40,302 clean claims",
+        "Multi-arm judge traces\n48.7k raw -> dedup/conflict\n-> 40,302 unique claims",
         fc="#F4F8FB", ec=BLUE, badge="Step 1", badge_fc=BLUE, title_fs=10.6, sub_fs=9.1
     )
     _draw_box(
         ax, xs[2], y1, w, h,
-        "Semantic Dedup\nPruning",
-        "MiniLM-L12 embeddings\nPrune cosine > 0.88\n-> 27,282 distinct claims",
+        "Semantic Dedup &\nGlobal Purge",
+        "MiniLM-L12 (cos > 0.88)\n+ global dedup / purge\n-> 27,057 clean natural",
         fc="#F8F3FA", ec=PURPLE, badge="Step 2", badge_fc=PURPLE, title_fs=10.6, sub_fs=9.1
     )
     _draw_box(
         ax, xs[2], y2, w, h,
-        "4-Class Schema 2\n& Hard Negatives",
-        "0: SUP | 1: UNSUP\n2: CONTRA | 3: CULT_OVER\n+2,140 hard negs (100% rec)",
+        "4-Class v2 & Debiased\nContrastive Synthesis",
+        "0: SUP | 1: UNSUP\n2: CONTRA | 3: CULT_OVER\n+2,060 HN + 583 CS Pos",
         fc="#FEF9F1", ec=AMBER, badge="Step 3", badge_fc=AMBER, title_fs=10.6, sub_fs=9.1
     )
     _draw_box(
         ax, xs[1], y2, w, h,
-        "Topic-Disjoint\nPartitioning",
-        "Split topics FIRST:\nTrain 166 | Val 28 | Test 36\n0 topic leakage verified",
+        "URL+Chunk Disjoint\nPartitioning",
+        "106 clusters FIRST:\nTrain 165 | Val 28 | Test 37\n0 topic/URL/ev leak verified",
         fc="#E8F8F5", ec=TEAL, badge="Step 4", badge_fc=TEAL, title_fs=10.6, sub_fs=9.1
     )
     _draw_box(
@@ -317,17 +340,19 @@ def jfig03_dataset_construction_pipeline() -> None:
     _arrow(ax, xs[2], y2 + h / 2, xs[1] + w, y2 + h / 2, color=AMBER, lw=2.0)
     _arrow(ax, xs[1], y2 + h / 2, xs[0] + w, y2 + h / 2, color=TEAL, lw=2.0)
 
-    ban = FancyBboxPatch((0.22, 0.14), 9.76, 1.46, boxstyle="round,pad=0.02,rounding_size=0.06",
+    ban = FancyBboxPatch((0.22, -0.58), 9.76, 2.22, boxstyle="round,pad=0.02,rounding_size=0.06",
                          facecolor="#F8FAFC", edgecolor=NAVY, linewidth=1.4, zorder=2)
     ax.add_patch(ban)
-    ax.text(0.42, 1.32, "Automated Quality Assertions & Deterministic Label Projections:",
-            ha="left", va="center", fontsize=10.6, fontweight="bold", color=NAVY, zorder=3)
+    ax.text(0.42, 1.38, "Automated Quality Assertions, Label Projections & Methodological Provenance:",
+            ha="left", va="center", fontsize=10.3, fontweight="bold", color=NAVY, zorder=3)
     ax.text(
-        0.42, 0.68,
-        "• Zero Topic Leakage:  |T_train ∩ T_val| = |T_train ∩ T_test| = |T_val ∩ T_test| = 0\n"
-        "• 3-Class NLI Map:  SUP -> Entailment;  UNSUP / CULT_OVER -> Neutral;  CONTRA -> Contradiction\n"
-        "• Binary Grounding:  8,000 Supported (50.0%)  vs.  8,000 Hallucinated (50.0%)",
-        ha="left", va="center", fontsize=9.2, color="#1C2833", linespacing=1.42, zorder=3
+        0.42, 0.36,
+        "• Zero Leakage:  0 Topic, 0 URL, 0 Evidence overlap  |  0 Dups & 0 Label Conflicts\n"
+        "• 3-Class NLI Map:  SUP -> Entailment;  UNSUP -> Neutral;  CONTRA / CULT_OVER -> Contradiction\n"
+        "• Binary Grounding:  8,000 Supported (50.0%)  vs.  8,000 Hallucinated (50.0%)\n"
+        "• Pipeline Provenance:  Adapted from FActScore / VeriScore (Min et al., 2023; Song et al., 2024),\n"
+        "  RAGTruth / MiniCheck (Niu et al., 2024; Tang et al., 2024), and IndoNLI / IndoCulture.",
+        ha="left", va="center", fontsize=8.75, color="#1C2833", linespacing=1.35, zorder=3
     )
 
     out_p = OUT_DIR / "jfig03_dataset_construction_pipeline.png"
@@ -847,7 +872,7 @@ def jfig13_4backbone_and_indonli() -> None:
 
 
 # -----------------------------------------------------------------------------
-# FIGURE 14: Held-Out N=36 End-to-End Comparison (Stacked 2x1 -> NO point overlap!)
+# FIGURE 14: Held-Out N=37 End-to-End Comparison (Stacked 2x1 -> NO point overlap!)
 # -----------------------------------------------------------------------------
 def jfig14_trainable_acv_comparison() -> None:
     js = json.load(open(RESULTS_DIR / "s3_local_comparison_summary.json", encoding="utf-8"))
@@ -885,16 +910,16 @@ def jfig14_trainable_acv_comparison() -> None:
         "B1": ((12, 8), "left"),
         "B2": ((12, -14), "left"),
         "S3-Prose": ((10, 10), "left"),
-        "S3-Surgical": ((0, 14), "center"),
-        "S3-Surgical-Local": ((0, -24), "center"),
+        "S3-Surgical": ((0, -24), "center"),
+        "S3-Surgical-Local": ((0, 15), "center"),
     }
     for a, rt, fv, col in zip(arms, rev_toks, fin_vals, cols):
         ax2.scatter(rt, fv, s=200 if "Local" in a else 135, color=col, edgecolor="black", zorder=5)
         xyo, ha = ann_offsets[a]
         ax2.annotate(f"{a} ({fv:.4f}, {rt:.0f} tok)", (rt, fv), textcoords="offset points", xytext=xyo,
-                     ha=ha, fontsize=10.0, fontweight="bold" if "Local" in a else "normal")
-    ax2.set_xlim(-600, max(rev_toks) * 1.18)
-    ax2.set_ylim(0.71, 1.01)
+                     ha=ha, fontsize=9.8, fontweight="bold" if "Local" in a else "normal")
+    ax2.set_xlim(-600, max(rev_toks) * 1.24)
+    ax2.set_ylim(0.71, 0.99)
     ax2.set_xlabel("Mean Reviewer / Decomposer API Tokens (USD 0 Local Checker)", fontsize=10.8)
     ax2.set_ylabel("Final Faithfulness Score", fontsize=10.8)
     ax2.grid(True, linestyle="--", alpha=0.35)
@@ -925,8 +950,8 @@ def jfig15_executive_summary_impact() -> None:
         "Retrieval Precision@10 (RQ1)",
         "In-Domain False Refusal (RQ1)",
     ]
-    baseline_vals = [100.0, 32.22, 76.40, 82.86, 50.25, 24.78]
-    proposed_vals = [0.0, 60.65, 94.44, 89.34, 91.00, 0.43]
+    baseline_vals = [100.0, 38.38, 78.58, 82.86, 50.25, 24.78]
+    proposed_vals = [0.0, 56.76, 91.64, 88.08, 91.00, 0.43]
 
     y = np.arange(len(metrics))
     h = 0.36
@@ -958,9 +983,9 @@ def jfig15_executive_summary_impact() -> None:
         ("RQ3", AMBER, "Surgical Repair Stops Regression & Self-Bias",
          "ACV beats S3-Prose (+5.23 pp, p < 1e-10) & Self-RAG (32.5% regression)."),
         ("RQ4", NAVY, "Domain-Trained Local Encoder Beats Zero-Shot",
-         "mDeBERTa-v3 on NusantaraClaim-16K: 0.8070 4c-F1, 0.8934 stress F1 (USD 0)."),
+         "mDeBERTa-v3 (v2 corpus): 0.6718 4c-F1, 0.8808 stress F1 (USD 0)."),
         ("RQ5", TEAL, "Zero-API Local ACV-RAG Sets New Grounding Ceiling",
-         "0.9444 held-out faithfulness (+8.77 pp vs. API ACV, p = 0.000284, USD 0)."),
+         "0.9164 held-out faithfulness (+6.62 pp vs. API ACV, p = 0.000254, USD 0)."),
     ]
     cy = 8.20
     for rq, col, head, desc in cards:
