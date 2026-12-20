@@ -134,7 +134,7 @@ DISPLAY_EQUATIONS: Dict[str, str] = {
             _msub(_mr("w"), _msub(_mr("y"), _mr("i")))
             + _mr(" log softmax", plain=True)
             + _msub(
-                _mdelim(_msub(_mr("f"), _mr("θ")) + _mdelim(_msub(_mr("E"), _mr("i")) + _mr(", ") + _msub(_mr("c"), _mr("i")))),
+                _mdelim(_msub(_mr("f"), _mr("θ")) + _mdelim(_msub(_mr("c"), _mr("i")) + _mr(", ") + _msub(_mr("E"), _mr("i")))),
                 _msub(_mr("y"), _mr("i")),
             ),
             inline=False,
@@ -192,7 +192,7 @@ DISPLAY_EQUATIONS: Dict[str, str] = {
             inline=False,
         )
     ),
-    # Eq (8): Verified Assertion Precision (VAP)
+    # Eq (8): Verified Assertion Precision (VAP) — aligned with Algorithm 1 calibrated threshold
     "8": (
         _mr("VAP", plain=True) + _mdelim(_mr("draft", plain=True))
         + _mr(" = ", plain=True)
@@ -203,10 +203,11 @@ DISPLAY_EQUATIONS: Dict[str, str] = {
             _mr("|C|"),
             _mr("𝟙", plain=True)
             + _mdelim(
-                _mhat(_mr("y"))
-                + _mdelim(_mr("E") + _mdelim(_msub(_mr("s"), _mr("j"))) + _mr(", ") + _msub(_mr("c"), _mr("j")))
-                + _mr(" = ", plain=True)
-                + _mr("SUPPORTED", plain=True),
+                _mr("1 − ", plain=True)
+                + _msub(_mr("p"), _mr("SUP", plain=True))
+                + _mdelim(_msub(_mr("c"), _mr("j")) + _mr(", E") + _mdelim(_msub(_mr("s"), _mr("j"))) + _mr("; ") + _msup(_mr("T"), _mr("∗", plain=True)))
+                + _mr(" < ", plain=True)
+                + _msub(_mr("τ"), _mr("patch", plain=True)),
                 beg="[",
                 end="]",
             ),
@@ -253,8 +254,8 @@ INLINE_OMML: Dict[str, str] = {
     "s_ce": _msub(_mr("s"), _mr("ce", plain=True)) + _mdelim(_mr("q, d")),
     "E_k": _msub(_mr("E"), _mr("k")),
     "claims_set": _mr("C = {(") + _msub(_mr("c"), _mr("j")) + _mr(", ") + _msub(_mr("p"), _mr("j")) + _mr(", ") + _msub(_mr("s"), _mr("j")) + _mr(")}"),
-    "E_sj_cj": _mdelim(_mr("E") + _mdelim(_msub(_mr("s"), _mr("j"))) + _mr(", ") + _msub(_mr("c"), _mr("j"))),
-    "P_fail_def": _msub(_mr("P"), _mr("fail", plain=True)) + _mr(" = {") + _msub(_mr("p"), _mr("j")) + _mr(" : ") + _msub(_mhat(_mr("y")), _mr("j")) + _mr(" ≠ ") + _mr("SUPPORTED", plain=True) + _mr("}"),
+    "E_sj_cj": _mdelim(_msub(_mr("c"), _mr("j")) + _mr(", E") + _mdelim(_msub(_mr("s"), _mr("j")))),
+    "P_fail_def": _msub(_mr("P"), _mr("fail", plain=True)) + _mr(" = {") + _msub(_mr("p"), _mr("j")) + _mr(" : 1 − ", plain=True) + _msub(_mr("p"), _mr("SUP", plain=True)) + _mdelim(_msub(_mr("c"), _mr("j")) + _mr(", E") + _mdelim(_msub(_mr("s"), _mr("j"))) + _mr("; ") + _msup(_mr("T"), _mr("∗", plain=True))) + _mr(" ≥ ", plain=True) + _msub(_mr("τ"), _mr("patch", plain=True)) + _mr("}"),
     "P_clean": _mr("P ∖ ") + _msub(_mr("P"), _mr("fail", plain=True)),
     "T_star": _msup(_mr("T"), _mr("∗", plain=True)),
     "tau_patch": _msub(_mr("τ"), _mr("patch", plain=True)),
@@ -359,7 +360,7 @@ EQ_MATH_WIDTH_DXA: Dict[str, int] = {
     "5": 5440,
     "6": 4620,
     "7": 3580,
-    "8": 5230,
+    "8": 6100,
 }
 
 

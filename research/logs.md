@@ -356,6 +356,13 @@ Seluruh **Blok R1–R6** dari [`research/REMEDIATION_AUDIT_AND_PLAN.md`](./REMED
    * **Verifikasi DOCX & PDF Final (`37` halaman, `3.179.856` byte, `0` token terlarang / `0` placeholder / `0` `dospem` / `[1]..[50]` lengkap / Ref `[47]` `Gradient-Disentangled` utuh):**
      - `DOCX SHA-256`: `84E83E05C7AB91D9EE090C8E675FE50ABBF87C70A5564C91A2AB111D47F989CF` (`MATCH=True`)
      - `PDF  SHA-256`: `AAE4BDFC6C4B2BE1F0E04184CF3009F595632CAC6AEBA781B7402E27AB7C7288` (`MATCH=True`)
+   * **Polesan Konsistensi Akhir (`v2.1-polish`, `$0`, tanpa ubah eksperimen/gambar):**
+     - Menyeragamkan urutan argumen `f_θ(c_i, E_i)` di Persamaan (3) & penjelasannya serta `(c_j, E(s_j))` di inline OMML & Persamaan (8).
+     - Menyelaraskan Persamaan (8), `P_fail_def`, dan narasi Sub-bab 2.5 dengan ambang probabilitas terkalibrasi Algoritma 1 (`1 − p_SUP(c_j, E(s_j); T*) < τ_patch`, `τ_patch = 0.75`, `T* = 1.3141`; lebar `EQ_MATH_WIDTH_DXA["8"] = 6100`).
+     - Menambahkan definisi jembatan `Zero-Regression Diff Guard (enforced via byte-verbatim paragraph locking and Monotonic VAP Rollback)` di Sub-bab 1.2 & 2.5, serta keterangan `3/6 vs. 4/6 in API ACV (single-topic difference)` pada `CAR` Sub-bab 3.5 & 4.3.
+     - **Build final terverifikasi (`38` hal., `3.184.205` byte, `10.797` kata badan utama, `55` OMML `<oMath>`, `FORB=[]`, `MISSING_REFS=[]`, Eq. 3 & Eq. 8 satu baris tengah bersih):**
+       - `DOCX SHA-256`: `14FCE26BE4422C546780AD3C7E28958EDD4213EC9FFE214984EADDFB18125621` (`MATCH=True`)
+       - `PDF  SHA-256`: `EBDB5EA0BA42B9B5BEB83C795F18200556297B1FEE7334A1C753F7ED12C7F20F` (`MATCH=True`)
 
 ### Pengingat Wajib
 * **Validasi Eksternal Manusia:** Klaim validasi eksternal **belum** ditambahkan ke `Introduction` karena Google Forms v3.0 belum diisi oleh rater eksternal. Unggah manual mode **`RAW`** ke Google Sheets Kit v3.0 untuk `human_eval_taskA_gold_test.csv` (`136` baris berawalan `=`) dan `human_eval_taskB_local_sheet.csv` (`24` pasang terbaru).

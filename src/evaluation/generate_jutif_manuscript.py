@@ -459,7 +459,8 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "generation (Equation (7)) and the reference footer, blind four-class verification via a locally fine-tuned "
         "calibrated encoder {{C:niu2024ragtruth,tang2024minicheck}} quantified by Verified Assertion Precision "
         "(Equation (8)) at USD 0 checker API cost, localized surgical patching guarded by a Zero-Regression Diff Guard "
-        "and deterministic Footer URL Guard, and verified grounded output achieving **0.8970** Judge 1 / **0.9305** "
+        "(enforced via byte-verbatim paragraph locking and Monotonic VAP Rollback) and deterministic Footer URL Guard, "
+        "and verified grounded output achieving **0.8970** Judge 1 / **0.9305** "
         "Judge 2 held-out faithfulness from byte-identical Draft v1 (0.8452)."
     )
     mb.add_body(
@@ -727,7 +728,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
     mb.add_body(
         "In Equation (3), *N* denotes the number of training pairs, *N*{{sub:k}} denotes the training count of class "
         "*k* ∈ {0, 1, 2, 3}, *w*{{sub:k}} up-weights underrepresented hallucination classes inversely to their frequency, "
-        "and *f*{{sub:θ}}(*E*{{sub:i}}, *c*{{sub:i}}) outputs four-class logits. Two engineering safeguards ensured "
+        "and *f*{{sub:θ}}(*c*{{sub:i}}, *E*{{sub:i}}) outputs four-class logits. Two engineering safeguards ensured "
         "stable consumer-GPU convergence: `indobert-large-p1` enabled gradient checkpointing with micro-batch size 4 "
         "and learning rate 1.5×10{{sup:−5}} (versus 2×10{{sup:−5}} for base models), while `microsoft/mdeberta-v3-base` "
         "(whose Hugging Face checkpoint stores `float16` weights that triggered step-1 `NaN` gradient underflow under "
@@ -782,7 +783,7 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "In Equation (7), each output token {{M:y_t}} is conditioned jointly on prior generated tokens {{M:y_lt_t}}, "
         "query *q*, and the verified top-*k* context {{M:E_k}}. Because even grounded autoregressive generation still "
         "commits localized hallucinations, Stage 5 separates body paragraphs from the reference footer, decomposes the "
-        "body into paragraph-indexed atomic claims {{M:claims_set}}, and evaluates every evidence–claim pair "
+        "body into paragraph-indexed atomic claims {{M:claims_set}}, and evaluates every claim–evidence pair "
         "{{M:E_sj_cj}} blindly using our locally fine-tuned calibrated `mDeBERTa-v3-base` verifier (USD 0 external "
         "checker API cost). Internal factual coverage of the draft is quantified by Verified Assertion Precision (VAP) "
         "in Equation (8):"
@@ -790,11 +791,12 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
     mb.add_equation("8")
     mb.add_body(
         "In Equation (8), |*C*| is the total count of extracted atomic claims and the indicator function equals 1 only "
-        "when the local verifier predicts `SUPPORTED` for claim *c*{{sub:j}} against its cited evidence chunk "
-        "*E*(*s*{{sub:j}}). Whenever VAP < 1.0, the architecture isolates strictly the failing paragraph subset "
+        "when the temperature-calibrated local verifier (*T*{{sup:∗}} = 1.3141) yields non-support probability below "
+        "the validation-frozen threshold ({{M:tau_patch}} = 0.75) for claim *c*{{sub:j}} paired with its cited evidence "
+        "chunk *E*(*s*{{sub:j}}). Whenever VAP < 1.0, the architecture isolates strictly the failing paragraph subset "
         "{{M:P_fail_def}}, locks all clean paragraphs {{M:P_clean}} verbatim, applies surgical paragraph patching, "
-        "enforces a Zero-Regression Diff Guard, and validates every reference URL deterministically. Algorithm 1 "
-        "formalizes the complete closed-loop execution procedure."
+        "enforces the Zero-Regression Diff Guard (byte-verbatim paragraph locking combined with Monotonic VAP Rollback), "
+        "and validates every reference URL deterministically. Algorithm 1 formalizes the complete closed-loop execution procedure."
     )
 
     add_algorithm_box(
@@ -1511,7 +1513,8 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "**+10.0%** (`18,393.6` vs. `16,722.4`; latency `22.54 s` vs. `20.83 s`) and total commercial cost is "
         "**USD 1.56 vs. USD 0.97 per 100 articles** because Gemini Writer/Decomposer calls drive multi-iteration "
         "spend (`2.62` vs. `1.41` mean iterations). Likewise, strict counterfactual adherence dropped to **50.0% "
-        "(3/6)** versus 66.7% (API ACV) and 83.3% (`B2`), illustrating a genuine conservatism trade-off where the "
+        "(3/6 vs. 4/6 [66.7%] in API ACV, a single-topic difference on the *n* = 6 counterfactual subset)** versus 83.3% "
+        "(`B2`), illustrating a genuine conservatism trade-off where the "
         "local encoder occasionally strips mutated counterfactual dates. Figure 14 visualizes both paired trajectories "
         "and the full total-token / USD frontier."
     )
@@ -1664,7 +1667,8 @@ def build_manuscript() -> JUTIFManuscriptBuilder:
         "Wikipedia. "
         "(2) **Residual Contradiction Recall & Counterfactual Conservatism:** Held-out recall on subtle numeric/temporal "
         "`CONTRADICTED` claims remained modest (0.3305 held-out; 0.5200 stress; exemplified by Row 3 of Table 9), and "
-        "strict counterfactual adherence dipped to 50.0% (3/6) when mutated dates triggered cautious pruning. "
+        "strict counterfactual adherence dipped to 50.0% (3/6 vs. 4/6 in API ACV, a one-topic difference) when mutated "
+        "dates triggered cautious pruning. "
         "(3) **RQ2 Embedder Caveat & Null Correlation:** Stage 2 uses `paraphrase-multilingual-MiniLM-L12-v2`, whose "
         "entity confusion affects overlap estimates; combined with null entropy–faithfulness correlation (*ρ* = −0.0493, "
         "*p* = 0.4588), RQ2 serves as descriptive motivation rather than causal proof. "
