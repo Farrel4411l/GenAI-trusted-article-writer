@@ -73,6 +73,7 @@ REFERENCE_CATALOG: Dict[str, Dict[str, object]] = {
         "gt7": True,
         "title": "HalluLens: LLM Hallucination Benchmark",
         "venue": "Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics",
+        "pages": "24128–24156",
         "year": 2025,
         "doi": "10.18653/v1/2025.acl-long.1176",
     },
@@ -82,6 +83,7 @@ REFERENCE_CATALOG: Dict[str, Dict[str, object]] = {
         "gt7": True,
         "title": "FaithBench: A Diverse Hallucination Benchmark for Summarization by Modern LLMs",
         "venue": "Proceedings of the 2025 Conference of the Nations of the Americas Chapter of the Association for Computational Linguistics",
+        "pages": "448–461",
         "year": 2025,
         "doi": "10.18653/v1/2025.naacl-short.38",
     },
@@ -91,6 +93,7 @@ REFERENCE_CATALOG: Dict[str, Dict[str, object]] = {
         "gt7": True,
         "title": "Benchmarking LLM Faithfulness in RAG with Evolving Leaderboards",
         "venue": "Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing: Industry Track",
+        "pages": "799–811",
         "year": 2025,
         "doi": "10.18653/v1/2025.emnlp-industry.54",
     },
@@ -136,6 +139,7 @@ REFERENCE_CATALOG: Dict[str, Dict[str, object]] = {
         "gt7": False,
         "title": "Towards Effective Extraction and Evaluation of Factual Claims",
         "venue": "Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics",
+        "pages": "6996–7045",
         "year": 2025,
         "doi": "10.18653/v1/2025.acl-long.348",
     },
@@ -145,6 +149,7 @@ REFERENCE_CATALOG: Dict[str, Dict[str, object]] = {
         "gt7": False,
         "title": "Verify with Caution: The Pitfalls of Relying on Imperfect Factuality Metrics",
         "venue": "Findings of the Association for Computational Linguistics: ACL 2025",
+        "pages": "22889–22912",
         "year": 2025,
         "doi": "10.18653/v1/2025.findings-acl.1175",
     },
@@ -158,12 +163,12 @@ REFERENCE_CATALOG: Dict[str, Dict[str, object]] = {
         "doi": "10.48550/arXiv.2310.11511",
     },
     "yan2025crag": {
-        "kind": "conference",
+        "kind": "preprint",
         "authors": ["S.-Q. Yan", "J.-C. Gu", "Y. Zhu", "Z.-H. Ling"],
         "gt7": False,
         "title": "Corrective Retrieval Augmented Generation",
-        "venue": "Proceedings of the 13th International Conference on Learning Representations",
-        "year": 2025,
+        "venue": "arXiv preprint arXiv:2401.15884",
+        "year": 2024,
         "doi": "10.48550/arXiv.2401.15884",
     },
     "wang2025speculative": {
@@ -202,6 +207,7 @@ REFERENCE_CATALOG: Dict[str, Dict[str, object]] = {
         "gt7": False,
         "title": "Removal of Hallucination on Hallucination: Debate-Augmented RAG",
         "venue": "Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics",
+        "pages": "15839–15853",
         "year": 2025,
         "doi": "10.18653/v1/2025.acl-long.770",
     },
@@ -283,6 +289,7 @@ REFERENCE_CATALOG: Dict[str, Dict[str, object]] = {
         "gt7": False,
         "title": "Adaptive-RAG: Learning to Adapt Retrieval-Augmented Large Language Models through Question Complexity",
         "venue": "Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics",
+        "pages": "7036–7050",
         "year": 2024,
         "doi": "10.18653/v1/2024.naacl-long.389",
     },
@@ -322,7 +329,7 @@ REFERENCE_CATALOG: Dict[str, Dict[str, object]] = {
         "vol": "64",
         "no": "2",
         "pages": "Art. no. 105186",
-        "year": 2026,
+        "year": 2027,
         "doi": "10.1016/j.ipm.2026.105186",
     },
     "arjona2026routing": {
@@ -334,7 +341,7 @@ REFERENCE_CATALOG: Dict[str, Dict[str, object]] = {
         "vol": "64",
         "no": "2",
         "pages": "Art. no. 105287",
-        "year": 2026,
+        "year": 2027,
         "doi": "10.1016/j.ipm.2026.105287",
     },
     "moreno2025chunking": {
@@ -346,7 +353,7 @@ REFERENCE_CATALOG: Dict[str, Dict[str, object]] = {
         "vol": "331",
         "no": None,
         "pages": "Art. no. 114896",
-        "year": 2025,
+        "year": 2026,
         "doi": "10.1016/j.knosys.2025.114896",
     },
     "chu2026catsrag": {
@@ -401,8 +408,9 @@ REFERENCE_CATALOG: Dict[str, Dict[str, object]] = {
         "kind": "conference",
         "authors": ["Y. Y. Chiu", "L. Jiang", "B. Y. Lin", "C. Y. Park", "S. S. Li", "S. Ravi"],
         "gt7": True,
-        "title": "CulturalBench: A Robust, Diverse, and Challenging Cultural Benchmark by Human-AI CulturalTeaming",
+        "title": "CulturalBench: A Robust, Diverse and Challenging Benchmark for Measuring LMs' Cultural Knowledge Through Human-AI Red-Teaming",
         "venue": "Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics",
+        "pages": "25663–25701",
         "year": 2025,
         "doi": "10.18653/v1/2025.acl-long.1247",
     },
@@ -412,6 +420,7 @@ REFERENCE_CATALOG: Dict[str, Dict[str, object]] = {
         "gt7": True,
         "title": "SEA-HELM: Southeast Asian Holistic Evaluation of Language Models",
         "venue": "Findings of the Association for Computational Linguistics: ACL 2025",
+        "pages": "12308–12336",
         "year": 2025,
         "doi": "10.18653/v1/2025.findings-acl.636",
     },
@@ -593,6 +602,9 @@ class SequentialCitationTracker:
                 tail_bits.append(str(year))
                 tail_bits.append(f"doi: {doi}.")
                 suffix = ", " + ", ".join(tail_bits)
+            elif r["kind"] == "preprint":
+                prefix = f"{auth_str}, “{title},” "
+                suffix = f", {year}, doi: {doi}."
             else:
                 prefix = f"{auth_str}, “{title},” in "
                 tail_bits = []

@@ -189,3 +189,43 @@ Plugin `gsheets`/`gdocs`/`gdrive` saat ini berstatus `not connected` pada sesi i
 3. **Tidak perlu diubah:** **Task B-API (`24` pasang)** dan **Task C (`48` artikel)**.
 4. **Kunci privat offline (JANGAN dibagikan/di-commit):** `research/results/human_eval_taskA_v3_key.json` & `research/results/human_eval_taskB_local_key.json`.
 5. **Validasi eksternal di `Introduction`:** Tetap **ditahan** sampai respons pengecek eksternal Google Forms v3.0 masuk dan dihitung lewat `.\venv\Scripts\python.exe src/evaluation/statistical_analysis.py --human-irr --v3`.
+
+
+---
+
+## Bagian 7 — Hasil Audit Peer-Review Kritis & Rencana Perbaikan Tuntas (`v2.1`, 20 Desember 2026 — Status: `TERENCANA`)
+
+Menindaklanjuti telaah *peer-review* mendalam atas PDF `c9befa8`, seluruh verifikasi forensik *read-only* dan rencana perbaikan **Blok R1 s.d. R6** telah didokumentasikan di [`research/REMEDIATION_AUDIT_AND_PLAN.md`](./research/REMEDIATION_AUDIT_AND_PLAN.md) dan [`research/logs.md`](./research/logs.md) (Entry #10), dengan **`0` perubahan kode/data/manuskrip** sampai peneliti memutuskan opsi eksekusi:
+
+1. **Dataset `NusantaraClaim-16K v2` & 4 Checkpoint Verifier Lokal Tetap Sahih (Tidak Perlu Retrain GPU 2 Jam):** Seluruh 50/50 DOI juga terverifikasi nyata via CrossRef/arXiv (hanya perlu perapian venue `[7]` CRAG *arXiv 2024*, tahun edisi CrossRef `[34]`/`[38]`/`[39]`, sub-judul `[24]`, dan posisi sitasi `[33]`).
+2. **Keputusan Peneliti Terkunci & 4 Quality Gates Pra-Eksekusi (Siap Jalankan):**
+   - **Pilihan Terkunci:** **Opsi A** untuk Blok R1–R2 + **Judge 2 Frontier (`gpt-6.2-sol`)** pada seluruh 5 *arm* Tabel 8 (`N=37`, Batch `~$0.81`, total OpenAI `~$0.87–$1.03` di dalam sisa saldo `~$1.68`) + **pertahankan *header* asli `JUTIF-Template.docx`**.
+   - **Blok R1–R2 (Gates 1–3):** *Controlled Paired Branching* dari `Draft v1` identik (`0,00 pp` bias antara API vs Local) + dekomposisi kausal 3-tangga (`B2 → S3-Prose v1 → ACV Draft v1 → Final`); pemilihan *single-shot zero-leakage* $\tau_{\text{patch}}^*$ via maksimum $F_{0.5}$ hanya di `val.jsonl` (`N=2.000`, syarat $\text{Spec} \ge 0.85$); penguncian paragraf bersih *byte-for-byte* (`0%` bypass) + *monotonic VAP rollback* sesuai Algoritma 1 Baris 16–18; evaluasi Judge 1 default reasoning (`295/295` seragam + *10-anchor temporal drift check*) + Judge 2 `gpt-6.2-sol` 5-arm + Judge 3 NLI; serta pencatatan wajib panjang kata, jumlah klaim, Total Token, dan Total USD/100 Artikel di Tabel 8 & Gambar 14(b).
+   - **Blok R3–R6 (Gate 4):** Urutan simbol `[CLS] c_i [SEP] E_i [SEP]`, `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` & Persamaan (6) *LLM Context Grader*, ambang `>= 0.15` & pelaporan jujur `Spearman rho = -0.0493 (p = 0.4588)` RQ2, perapian Gambar 3/7/9b/11/12a (`pad_inches=0.14`)/14b/15 + Zero-Shot Stress Suite Tabel 7 + Tabel 9 Contoh Kualitatif + pembersihan metadata `[7], [24], [33], [34], [38], [39]`.
+3. **Catatan Sinkronisasi Google Forms v3.0:** **Tahan unggah/distribusi Task B-Local (`24` pasang)** sampai Blok R1–R2 diputuskan dan selesai (agar ke-24 artikel `S3-Surgical-Local` menggunakan hasil bebas-*confounder* terbaru); **Task A (`420` klaim)** dan **Task C (`48` artikel)** tidak berubah.
+
+---
+
+## 8. Penyelesaian Tuntas Perbaikan `v2.1` (Blok R1–R6, 20 Desember 2026)
+
+Seluruh **Blok R1–R6** telah selesai dieksekusi, diaudit penuh lintas 3 Judge independen, dan dikemas ke dalam DOCX + PDF final pada branch lokal `research` (**tanpa push ke `origin`**).
+
+### 8.1 Ringkasan Hasil `v2.1` yang Telah Diverifikasi (`N=37` Topik Held-Out URL-Disjoint)
+* **Gate 3A (`tau_patch*` *zero-leakage* di `val.jsonl` saja):** `tau_patch = 0.75`, `T* = 1.3141` (`Val F0.5 = 0.8754`, `P = 0.8998`, `R = 0.7900`, `Spec = 0.9120`).
+* **Gate 4A (Zero-Shot Stress Suite `N=200` `seed=42`):** `zeroshot_mdeberta_xnli F1 = 0.6961` vs `mdeberta_v3_base F1 = 0.8808` (**`+18.47 pp`**).
+* **Gate 1 & Gate 2 (Paired Branching `Draft v1` *byte-identical* `0.8452` + 3 Judge):**
+  * Judge 1 (`gpt-6-luna` *default reasoning*, `84/84` `reasoning_tokens > 0`, 10-Anchor drift **`-0.0021` <= `0.01`**): **`0.8970`** vs `S3-Surgical API 0.8502` (`+4.68 pp`, `p = 0.00198`), `B1 0.8244` (`p = 0.0093`), `S3-Prose 0.7963` (`p = 8.35e-8`), `B2 0.7858` (`p = 4.97e-7`).
+  * Judge 2 (Frontier `gpt-6.2-sol`, seluruh 5 *arm* `N=37 × 5 = 185`, `0` error): **`0.9305`** vs `S3-Surgical API 0.9054` (`+2.51 pp`, `p = 0.00289`), `B1 0.8911` (`p = 0.0143`), `B2 0.8664` (`p = 2.44e-7`), `S3-Prose 0.8509` (`p = 9.61e-8`).
+  * Judge 3 (Non-LLM `mDeBERTa-v3-xnli`, `$0`): **`0.5608`** vs `B1 0.4703` (`p = 0.0866`), `S3-Surgical API 0.4649` (`+9.60 pp`, `p = 0.0181`), `B2 0.3838` (`p = 0.000545`), `S3-Prose 0.3297` (`p = 6.58e-6`).
+* **Guard, Anti-Pemangkasan, & Biaya Transparan:** `0/37` penurunan VAP (`VAP: 0.6545 -> 0.7936`, rollback aktif `28/37`), preservasi paragraf **`48.59%`**, kata **`526.4 -> 506.1` (`-3.86%`)**, paragraf `5.43 -> 5.43`, Answer Relevance `0.8108`, CAR `50.0% (3/6)`, total token **`18,393.6`** (`decomposer 6,528.2`, `checker 0.0`), latensi `22.54 s`, Checker API **`USD 0.00`**, total komersial **`USD 1.56 / 100 artikel`** (vs API `USD 0.97`).
+* **Biaya OpenAI `v2.1` Riil:** **`$1.5294`** (`$1.4214` Batch #2 `gpt-6.2-sol` + `$0.1081` Sync fallback Judge 1 setelah Batch #1 `0/84` dibatalkan aman tanpa *double-billing*).
+
+### 8.2 Berkas Manuskrip Final (Identik Bit-for-Bit / SHA-256)
+* **DOCX (`SHA-256: 84E83E05C7AB91D9EE090C8E675FE50ABBF87C70A5564C91A2AB111D47F989CF`):** `research/manuscript/Trainable_ACV_RAG_NusantaraClaim16K_JUTIF_Manuscript.docx` & `C:\Users\Farrel\Documents\everythingaboutdocs\Trainable_ACV_RAG_NusantaraClaim16K_JUTIF_Manuscript.docx`.
+* **PDF (`37` hal., `3.179.856` byte, `SHA-256: AAE4BDFC6C4B2BE1F0E04184CF3009F595632CAC6AEBA781B7402E27AB7C7288`):** `research/manuscript/Trainable_ACV_RAG_NusantaraClaim16K_JUTIF_Manuscript.pdf` & `C:\Users\Farrel\Documents\everythingaboutdocs\Trainable_ACV_RAG_NusantaraClaim16K_JUTIF_Manuscript.pdf`.
+* **Statistik:** Abstract `224` kata, badan utama `10.745` kata, `54` OMML `<oMath>`, `9` tabel akademik (+ **Tabel 9** contoh kualitatif Indonesia & patch `H_B15`), `Algoritma 1`, `15` grafik 300 DPI, `50/50` referensi IEEE bijektif `[1]..[50]`, `0` token terlarang / `0` `dospem`.
+
+### 8.3 Panduan Unggah Manual Google Sheets Kit v3.0 (WAJIB Mode `RAW`!)
+1. **`research/results/human_eval_taskA_gold_test.csv` (`420` baris):** Terdapat **`136` baris `evidence_text` yang diawali tanda `=`** (markup Wikipedia) — **WAJIB** impor/tempel dalam mode **`RAW` / Teks Biasa** ke Google Sheets Kit v3.0 (`1--iO8JEaEhwDUKBF64pQYkrki08UAorXO_pVfvh0zCw`) agar tidak berubah menjadi `#ERROR!`.
+2. **`research/results/human_eval_taskB_local_sheet.csv` (`24` pasang *blind*):** **Telah diregenerasi dari output `v2.1` terbaru** (`0` `#ERROR!`, `0` sel kosong, `0` sel diawali `=`). Silakan perbarui tab Task B-Local pada Google Sheets sebelum menyebarkan form ke rater kampus/Dosen.
+3. **Pengingat Validasi Eksternal:** **Jangan** tambahkan klaim validasi eksternal ke `Introduction` sebelum pengisian Google Forms v3.0 selesai dan dianalisis lewat `.\venv\Scripts\python.exe src\evaluation\statistical_analysis.py --human-irr --v3`.

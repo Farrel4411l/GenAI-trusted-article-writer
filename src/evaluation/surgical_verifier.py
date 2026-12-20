@@ -193,9 +193,13 @@ class LocalClaimVerifier:
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.use_bf16 = self.device.type == "cuda"
         self.temperature = 1.0
+        self.tau_patch = 0.50
         ts_path = _os.path.join(checkpoint_dir, "training_summary.json")
         if _os.path.exists(ts_path):
-            self.temperature = float(_json.load(open(ts_path, encoding="utf-8")).get("temperature_scaling_T", 1.0))
+            ts = _json.load(open(ts_path, encoding="utf-8"))
+            self.temperature = float(ts.get("temperature_scaling_T", 1.0))
+            self.tau_patch = float(ts.get("tau_patch", 0.50))
+        print(f"   [LocalClaimVerifier] Loaded {checkpoint_dir} | T*={self.temperature:.4f} | tau_patch={self.tau_patch:.2f}", flush=True)
 
         self.tokenizer = AutoTokenizer.from_pretrained(checkpoint_dir, use_fast=True)
         self.model = AutoModelForSequenceClassification.from_pretrained(checkpoint_dir, use_kernels=False, dtype=torch.float32).to(self.device)
@@ -218,7 +222,13 @@ class LocalClaimVerifier:
                 enc = {k: v.to(self.device) for k, v in enc.items()}
                 with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=self.use_bf16):
                     logits = self.model(**enc).logits.float().cpu() / self.temperature
-                preds.extend(logits.argmax(dim=-1).tolist())
+                probs = torch.softmax(logits, dim=-1)
+                for row in probs:
+                    p_hal = 1.0 - float(row[0].item())
+                    if p_hal >= self.tau_patch:
+                        preds.append(1 + int(row[1:].argmax().item()))
+                    else:
+                        preds.append(0)
         return preds
 
 
@@ -406,6 +416,49 @@ def apply_zero_regression_guard(
     return deduplicate_references(f"{body_str}\n\n{footer}".strip()) if footer else body_str
 
 
+def repair_footer_urls(draft_text: str, context: str) -> str:
+    """Deterministic $0 URL whitelist repairer (Algorithm 1 Line 15): rebuilds footer from verified context sources."""
+    src_entries: List[Tuple[str, str]] = []
+    seen_urls: set[str] = set()
+    for m in re.finditer(r"\[SUMBER\s+\d+\s*\|\s*([^|\]]+?)\s*\|\s*(https?://[^\s\)\]>\"']+)\]", context or ""):
+        title = m.group(1).strip()
+        url = m.group(2).rstrip(").,;]\"'")
+        if url not in seen_urls:
+            seen_urls.add(url)
+            src_entries.append((title, url))
+    if not src_entries:
+        for u in re.findall(r"https?://[^\s\)\]>\"']+", context or ""):
+            url = u.rstrip(").,;]\"'")
+            if url not in seen_urls:
+                seen_urls.add(url)
+                src_entries.append((url, url))
+    if not seen_urls:
+        return draft_text
+
+    paras, _ = _split_body_and_refs(draft_text)
+    body = "\n\n".join(paras)
+    # Strip any unverified raw URL from body prose
+    for u in set(re.findall(r"https?://[^\s\)\]>\"']+", body)):
+        clean_u = u.rstrip(").,;]\"'")
+        if clean_u not in seen_urls:
+            body = body.replace(clean_u, "")
+    ref_lines = ["***", "**Sumber Referensi:**"]
+    for idx, (title, url) in enumerate(src_entries, start=1):
+        ref_lines.append(f"{idx}. [{title}]({url})")
+    footer = "\n".join(ref_lines)
+    return deduplicate_references(f"{body}\n\n{footer}".strip())
+
+
+PARAGRAPH_PATCHER_SYSTEM_PROMPT = """Anda adalah Editor Bedah Lokal per Paragraf (Paragraph-Indexed Surgical Fact Patcher).
+Anda HANYA menerima paragraf-paragraf yang memuat klaim bermasalah beserta daftar kesalahannya.
+ATURAN KETAT:
+1. Perbaiki atau hapus HANYA kalimat yang memuat klaim bermasalah agar 100% akurat terhadap KONTEKS ASLI dan mempertahankan sitasi inline `[i]` yang tepat.
+2. Pertahankan fakta benar lain dan gaya bahasa jurnalistik Indonesia di dalam paragraf tersebut (JANGAN meringkas paragraf menjadi 1 kalimat pendek!).
+3. JANGAN menambah fakta baru yang tidak ada di KONTEKS ASLI.
+4. Keluarkan HANYA JSON valid:
+{"patched_paragraphs": {"<nomor_paragraf>": "<teks paragraf hasil perbaikan tanpa label [PARAGRAF k]>"}}"""
+
+
 def surgical_patch_draft(
     topic: str,
     context: str,
@@ -414,8 +467,61 @@ def surgical_patch_draft(
     writer_llm: Any,
     locked_para_idxs: Optional[set[int]] = None,
 ) -> Tuple[str, int]:
-    """Patches ONLY failing claims locally and enforces Zero-Regression Diff Guard on verified paragraphs."""
-    patch_brief = json.dumps(failed_verdicts, ensure_ascii=False, indent=2)
+    """
+    Paragraph-indexed surgical patching:
+      - Sends ONLY failing paragraphs (P_fail) to the LLM when locked paragraphs exist.
+      - Copies ALL locked paragraphs (P_clean) byte-for-byte verbatim in Python (0% bypass!).
+      - Falls back cleanly to full-draft patching with paragraph-match lock only if JSON parse fails.
+    """
+    pre_paras, pre_footer = _split_body_and_refs(current_draft)
+    claim_failed = [fv for fv in failed_verdicts if int(fv.get("claim_id", 0) or 0) < 900]
+    if not claim_failed:
+        return current_draft, 0
+
+    failing_idxs = sorted(
+        i for i in range(1, len(pre_paras) + 1) if not locked_para_idxs or i not in locked_para_idxs
+    )
+    if pre_paras and failing_idxs:
+        fail_blocks = "\n\n".join(f"[PARAGRAF {i}]\n{pre_paras[i - 1]}" for i in failing_idxs)
+        patch_brief = json.dumps(claim_failed, ensure_ascii=False, indent=2)
+        resp = invoke_with_backoff(writer_llm, [
+            SystemMessage(content=PARAGRAPH_PATCHER_SYSTEM_PROMPT),
+            HumanMessage(
+                content=(
+                    f"TOPIK: {topic}\n\nKONTEKS ASLI:\n{context}\n\n"
+                    f"PARAGRAF YANG WAJIB DIBEDAH:\n{fail_blocks}\n\n"
+                    f"KLAIM BERMASALAH:\n{patch_brief}"
+                )
+            ),
+        ])
+        tokens = extract_total_tokens(resp)
+        raw_out = strip_think_tags(extract_text_content(resp.content))
+        parsed = _parse_json_safe(raw_out)
+        patched_map = parsed.get("patched_paragraphs") if isinstance(parsed, dict) else None
+        if isinstance(patched_map, dict):
+            merged_paras = list(pre_paras)  # byte-for-byte verbatim copy of ALL locked paragraphs!
+            applied_any = False
+            for idx_1 in failing_idxs:
+                new_p = patched_map.get(str(idx_1))
+                if new_p is None:
+                    new_p = patched_map.get(idx_1)
+                if isinstance(new_p, str):
+                    clean_p = re.sub(r"^\s*\[PARAGRAF\s+\d+\]\s*", "", new_p.strip())
+                    clean_p = re.sub(r"\n\s*\n+", " ", clean_p).strip()
+                    if len(clean_p) >= 25:
+                        merged_paras[idx_1 - 1] = clean_p
+                        applied_any = True
+            if applied_any:
+                body_str = "\n\n".join(merged_paras)
+                rebuilt = deduplicate_references(f"{body_str}\n\n{pre_footer}".strip()) if pre_footer else body_str
+                return rebuilt, tokens
+
+        # If JSON failed, fall through to legacy full-draft patcher below
+        fallback_tokens = tokens
+    else:
+        fallback_tokens = 0
+
+    patch_brief = json.dumps(claim_failed, ensure_ascii=False, indent=2)
     resp = invoke_with_backoff(writer_llm, [
         SystemMessage(content=SURGICAL_PATCHER_SYSTEM_PROMPT),
         HumanMessage(
@@ -426,11 +532,14 @@ def surgical_patch_draft(
             )
         ),
     ])
-    tokens = extract_total_tokens(resp)
+    tokens = fallback_tokens + extract_total_tokens(resp)
     patched = deduplicate_references(strip_think_tags(extract_text_content(resp.content)))
     if len(patched) < max(400, int(len(current_draft) * 0.55)):
         return current_draft, tokens
     if locked_para_idxs:
+        post_paras, _ = _split_body_and_refs(patched)
+        if len(post_paras) != len(pre_paras):
+            return current_draft, tokens  # never bypass paragraph lock on split/merge!
         patched = apply_zero_regression_guard(current_draft, patched, locked_para_idxs)
     return patched, tokens
 
@@ -514,11 +623,13 @@ def run_acv_rag_pipeline(
     decomposer_llm: Optional[Any] = None,
     max_retries: int = 3,
     local_verifier: Optional[LocalClaimVerifier] = None,
+    initial_draft_v1: Optional[str] = None,
+    initial_writer_tokens: int = 0,
 ) -> Dict[str, Any]:
     """
-    Executes the full ACV-RAG (`S3-Surgical`) verification & surgical patching loop.
-    Returns all intermediate states (`draft_v1`, `draft_final`, `vap_v1`, `vap_final`,
-    `regression_rate`, `surgical_edit_efficiency`, tokens, and `revision_history`).
+    Executes the full ACV-RAG (`S3-Surgical` / `S3-Surgical-Local`) verification & surgical patching loop.
+    Supports Controlled Paired Branching (`initial_draft_v1`) and enforces monotonic VAP rollback
+    (Algorithm 1 Lines 16-18) plus deterministic URL whitelist repair (Line 15).
     """
     decomp_llm = decomposer_llm or checker_llm
     writer_tokens = 0
@@ -526,15 +637,21 @@ def run_acv_rag_pipeline(
     decomposer_tokens = 0
     revision_history: List[Dict[str, Any]] = []
 
-    # Step 1: Initial Grounded Draft with Inline Citations
-    w_resp = invoke_with_backoff(writer_llm, [
-        SystemMessage(content=ACV_WRITER_SYSTEM_PROMPT),
-        HumanMessage(content=f"TOPIK:\n{topic}\n\nKONTEKS ASLI:\n{context}"),
-    ])
-    w_tok = extract_total_tokens(w_resp)
-    writer_tokens += w_tok
-    draft_v1 = deduplicate_references(strip_think_tags(extract_text_content(w_resp.content)))
-    current_draft = draft_v1
+    # Step 1: Initial Grounded Draft with Inline Citations (or reuse byte-identical branched Draft v1)
+    if initial_draft_v1 is not None:
+        w_tok = int(initial_writer_tokens)
+        writer_tokens += w_tok
+        draft_v1 = initial_draft_v1
+        current_draft = draft_v1
+    else:
+        w_resp = invoke_with_backoff(writer_llm, [
+            SystemMessage(content=ACV_WRITER_SYSTEM_PROMPT),
+            HumanMessage(content=f"TOPIK:\n{topic}\n\nKONTEKS ASLI:\n{context}"),
+        ])
+        w_tok = extract_total_tokens(w_resp)
+        writer_tokens += w_tok
+        draft_v1 = deduplicate_references(strip_think_tags(extract_text_content(w_resp.content)))
+        current_draft = draft_v1
 
     if is_refusal_response(current_draft):
         return {
@@ -546,10 +663,13 @@ def run_acv_rag_pipeline(
             "vap_final": 1.0,
             "citation_precision_final": 1.0,
             "regression_rate": 0.0,
+            "regressed_claims": 0,
             "paragraph_preservation_rate": 1.0,
             "surgical_edit_efficiency": 0.0,
+            "rolled_back": False,
             "writer_tokens": writer_tokens,
             "reviewer_tokens": 0,
+            "checker_tokens": 0,
             "decomposer_tokens": 0,
             "revision_history": [{"iteration": 1, "honest_refusal": True, "passed": True}],
         }
@@ -563,6 +683,8 @@ def run_acv_rag_pipeline(
     cit_prec_final = 0.0
     is_passed = False
     revision_count = 0
+    any_rolled_back = False
+    best_state: Optional[Dict[str, Any]] = None
 
     locked_cache: Dict[str, Tuple[List[Dict[str, Any]], Dict[Any, Dict[str, Any]]]] = {}
 
@@ -628,23 +750,72 @@ def run_acv_rag_pipeline(
             verdicts.extend(mod_verdicts)
 
         metrics = compute_acv_metrics_from_verdicts(claims, verdicts)
-        # Merge deterministic $0 Footer URL Guard into failed verdicts
+        # Algorithm 1 Line 15: deterministic $0 Footer URL whitelist repair before checking URL errors
         url_issues = validate_footer_urls(current_draft, context)
+        url_repaired_now = False
+        if url_issues:
+            current_draft = repair_footer_urls(current_draft, context)
+            url_issues = validate_footer_urls(current_draft, context)
+            url_repaired_now = True
         if url_issues:
             metrics["failed_verdicts"].extend(url_issues)
+
+        vap_now = metrics["vap"]
+        cit_prec_now = metrics["citation_precision"]
+        url_clean_now = 1 if not url_issues else 0
+        failed = metrics["failed_verdicts"]
+        passed_now = len(failed) == 0
 
         if attempt == 1:
             claims_v1 = claims
             verdicts_v1 = verdicts
-            vap_v1 = metrics["vap"]
+            vap_v1 = vap_now
 
+        # Algorithm 1 Lines 16-18: Monotonic VAP Zero-Regression Rollback Guard
+        rolled_back_now = False
+        if attempt >= 2 and best_state is not None:
+            strictly_worse = vap_now < best_state["vap"]
+            stalled_no_url_gain = (vap_now == best_state["vap"]) and (url_clean_now <= best_state["url_clean"]) and (not passed_now)
+            if strictly_worse or stalled_no_url_gain:
+                rolled_back_now = True
+                any_rolled_back = True
+                revision_history.append({
+                    "iteration": attempt,
+                    "verifiable_claims": metrics["verifiable_count"],
+                    "supported_claims": metrics["supported_count"],
+                    "vap": vap_now,
+                    "citation_precision": cit_prec_now,
+                    "failed_count": len(failed),
+                    "passed": False,
+                    "rolled_back": True,
+                    "kept_vap": best_state["vap"],
+                    "url_repaired": url_repaired_now,
+                    "draft": current_draft,
+                    "failed_verdicts": failed,
+                })
+                # Restore best verified state verbatim & stop loop
+                current_draft = best_state["draft"]
+                claims_last = best_state["claims"]
+                verdicts_last = best_state["verdicts"]
+                vap_final = best_state["vap"]
+                cit_prec_final = best_state["cit_prec"]
+                print(f"   [ACV-RAG] Zero-Regression Rollback: candidate VAP={vap_now:.4f} vs best={best_state['vap']:.4f}; restoring best & stopping.", flush=True)
+                break
+
+        # Accept candidate as new best verified state
         claims_last = claims
         verdicts_last = verdicts
-        vap_final = metrics["vap"]
-        cit_prec_final = metrics["citation_precision"]
-        failed = metrics["failed_verdicts"]
+        vap_final = vap_now
+        cit_prec_final = cit_prec_now
+        best_state = {
+            "draft": current_draft,
+            "claims": claims,
+            "verdicts": verdicts,
+            "vap": vap_now,
+            "cit_prec": cit_prec_now,
+            "url_clean": url_clean_now,
+        }
 
-        passed_now = len(failed) == 0
         revision_history.append({
             "iteration": attempt,
             "verifiable_claims": metrics["verifiable_count"],
@@ -653,6 +824,8 @@ def run_acv_rag_pipeline(
             "citation_precision": cit_prec_final,
             "failed_count": len(failed),
             "passed": passed_now,
+            "rolled_back": rolled_back_now,
+            "url_repaired": url_repaired_now,
             "draft": current_draft,
             "failed_verdicts": failed,
         })
@@ -662,14 +835,15 @@ def run_acv_rag_pipeline(
             break
 
         if attempt < max_retries:
-            failed_ids = {fv["claim_id"] for fv in failed}
+            failed_ids = {fv["claim_id"] for fv in failed if int(fv.get("claim_id", 0) or 0) < 900}
             failed_para_idxs = {
                 int(c.get("paragraph_idx", 0))
                 for c in claims
                 if c.get("claim_id") in failed_ids and c.get("paragraph_idx")
             }
             all_para_idxs = {int(c.get("paragraph_idx", 0)) for c in claims if c.get("paragraph_idx")}
-            locked_para_idxs = all_para_idxs - failed_para_idxs
+            # Also lock any body paragraph index that had zero failing claims
+            locked_para_idxs = {i for i in range(1, len(cur_paras) + 1) if i not in failed_para_idxs} | (all_para_idxs - failed_para_idxs)
 
             verdict_by_cid = {v.get("claim_id"): v for v in verdicts if "claim_id" in v}
             locked_cache = {}
@@ -681,7 +855,7 @@ def run_acv_rag_pipeline(
                     if p_claims:
                         locked_cache[pt] = (p_claims, p_verdicts)
 
-            print(f"   [ACV-RAG] Patching {len(failed)} failed claims (locked paras={sorted(locked_para_idxs)})...", flush=True)
+            print(f"   [ACV-RAG] Patching {len(failed_ids)} failed claims in paras {sorted(failed_para_idxs)} (locked={sorted(locked_para_idxs)})...", flush=True)
             patched_draft, p_tok = surgical_patch_draft(
                 topic, context, current_draft, failed, writer_llm, locked_para_idxs=locked_para_idxs
             )
@@ -708,8 +882,10 @@ def run_acv_rag_pipeline(
         "regressed_claims": reg_stats["regressed_count"],
         "paragraph_preservation_rate": reg_stats.get("paragraph_preservation_rate", 1.0),
         "surgical_edit_efficiency": see,
+        "rolled_back": any_rolled_back,
         "writer_tokens": writer_tokens,
         "reviewer_tokens": checker_tokens + decomposer_tokens,
+        "checker_tokens": checker_tokens,
         "decomposer_tokens": decomposer_tokens,
         "revision_history": revision_history,
     }

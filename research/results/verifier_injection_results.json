@@ -2,6 +2,36 @@
   "n_cases": 200,
   "note_text_mode": "heldout_claims_plus_deterministic_url_guard",
   "models": {
+    "zeroshot_mdeberta_xnli": {
+      "accuracy": 0.69,
+      "precision": 0.6827,
+      "recall_sensitivity": 0.71,
+      "specificity": 0.67,
+      "f1_score": 0.6961,
+      "recall_by_category": {
+        "unsupported_detail": {
+          "count": 25,
+          "caught": 17,
+          "recall": 0.68
+        },
+        "entity_or_numeric_contradicted": {
+          "count": 25,
+          "caught": 16,
+          "recall": 0.64
+        },
+        "cultural_overgeneralization": {
+          "count": 25,
+          "caught": 13,
+          "recall": 0.52
+        },
+        "citation_tamper": {
+          "count": 25,
+          "caught": 25,
+          "recall": 1.0
+        }
+      },
+      "ms_per_case": 14.68
+    },
     "indobert_base": {
       "accuracy": 0.835,
       "precision": 0.8851,
@@ -30,7 +60,7 @@
           "recall": 1.0
         }
       },
-      "ms_per_case": 4.93
+      "ms_per_case": 3.27
     },
     "indobert_large": {
       "accuracy": 0.82,
@@ -60,7 +90,7 @@
           "recall": 1.0
         }
       },
-      "ms_per_case": 8.99
+      "ms_per_case": 8.93
     },
     "xlmr_base": {
       "accuracy": 0.855,
@@ -90,7 +120,7 @@
           "recall": 1.0
         }
       },
-      "ms_per_case": 3.78
+      "ms_per_case": 4.87
     },
     "mdeberta_v3_base": {
       "accuracy": 0.885,
@@ -120,7 +150,7 @@
           "recall": 1.0
         }
       },
-      "ms_per_case": 14.55
+      "ms_per_case": 15.32
     }
   }
 }

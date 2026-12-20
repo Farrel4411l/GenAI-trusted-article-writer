@@ -347,6 +347,37 @@ def _eval_injection_5class(
     cats = [x[3] for x in eval_items]
 
     out: Dict[str, Any] = {"n_cases": len(eval_items), "note_text_mode": "heldout_claims_plus_deterministic_url_guard", "models": {}}
+
+    # Evaluate Zero-Shot mDeBERTa-v3-xnli + deterministic Footer URL Guard on exact same 200 items
+    zs_probs3, zs_ms = _predict_zeroshot_nli(claims, evidences)
+    zs_pred_cls = zs_probs3.argmax(axis=1)
+    zs_pred_hal = []
+    for cls_id, (_, _, _, cat, url_payload) in zip(zs_pred_cls, eval_items):
+        if cat == "citation_tamper" and url_payload is not None:
+            tampered_draft, allowed_ctx = url_payload
+            zs_pred_hal.append(1 if validate_footer_urls(tampered_draft, allowed_ctx) else 0)
+        else:
+            zs_pred_hal.append(1 if cls_id != 0 else 0)
+    zp_arr = np.array(zs_pred_hal)
+    ztp = int(np.sum((zp_arr == 1) & (gt_arr == 1)))
+    ztn = int(np.sum((zp_arr == 0) & (gt_arr == 0)))
+    zfp = int(np.sum((zp_arr == 1) & (gt_arr == 0)))
+    zfn = int(np.sum((zp_arr == 0) & (gt_arr == 1)))
+    z_by_cat = {}
+    for c_name in ("unsupported_detail", "entity_or_numeric_contradicted", "cultural_overgeneralization", "citation_tamper"):
+        idxs = [i for i, c in enumerate(cats) if c == c_name]
+        caught = sum(zs_pred_hal[i] for i in idxs)
+        z_by_cat[c_name] = {"count": len(idxs), "caught": caught, "recall": round(caught / max(1, len(idxs)), 4)}
+    out["models"]["zeroshot_mdeberta_xnli"] = {
+        "accuracy": round((ztp + ztn) / len(gt_arr), 4),
+        "precision": round(ztp / max(1, ztp + zfp), 4),
+        "recall_sensitivity": round(ztp / max(1, ztp + zfn), 4),
+        "specificity": round(ztn / max(1, ztn + zfp), 4),
+        "f1_score": round(2 * ztp / max(1, 2 * ztp + zfp + zfn), 4),
+        "recall_by_category": z_by_cat,
+        "ms_per_case": zs_ms,
+    }
+
     for slug, (mdir, temp) in model_dirs.items():
         probs4, ms = _predict_local(mdir, claims, evidences, temperature=temp)
         pred_cls = probs4.argmax(axis=1)
@@ -587,13 +618,87 @@ def _eval_shortcut_and_integrity_audit(
     return audit
 
 
+def _calibrate_patch_threshold(
+    model_dir: str,
+    temp: float,
+    val_jsonl: str,
+    out_json: str,
+    min_specificity: float = 0.85,
+) -> Dict[str, Any]:
+    """Pre-registered zero-leakage calibration of tau_patch* on val.jsonl ONLY (maximizes binary hallucination F0.5)."""
+    val_rows = [json.loads(l) for l in open(val_jsonl, encoding="utf-8") if l.strip()]
+    claims = [r["claim_text"] for r in val_rows]
+    evidences = [r["evidence_text"] for r in val_rows]
+    y_bin = np.array([0 if r["label_4class"] == "SUPPORTED" else 1 for r in val_rows], dtype=int)
+
+    probs4, ms = _predict_local(model_dir, claims, evidences, temperature=temp)
+    p_hal = 1.0 - probs4[:, 0]
+
+    grid = []
+    for tau in [0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90]:
+        pred = (p_hal >= tau).astype(int)
+        tp = int(np.sum((pred == 1) & (y_bin == 1)))
+        tn = int(np.sum((pred == 0) & (y_bin == 0)))
+        fp = int(np.sum((pred == 1) & (y_bin == 0)))
+        fn = int(np.sum((pred == 0) & (y_bin == 1)))
+        prec = tp / max(1, tp + fp)
+        rec = tp / max(1, tp + fn)
+        spec = tn / max(1, tn + fp)
+        f1 = (2 * prec * rec) / max(1e-12, prec + rec)
+        f05 = (1.25 * prec * rec) / max(1e-12, 0.25 * prec + rec)
+        grid.append({
+            "tau": tau,
+            "precision": round(prec, 4),
+            "recall": round(rec, 4),
+            "specificity": round(spec, 4),
+            "f1": round(f1, 4),
+            "f05": round(f05, 4),
+            "tp": tp, "tn": tn, "fp": fp, "fn": fn,
+        })
+
+    eligible = [g for g in grid if g["specificity"] >= min_specificity]
+    chosen = max(eligible, key=lambda g: (g["f05"], g["specificity"], g["tau"])) if eligible else max(grid, key=lambda g: g["f05"])
+
+    payload = {
+        "model_dir": model_dir,
+        "val_jsonl": val_jsonl,
+        "n_val": len(val_rows),
+        "temperature_scaling_T": temp,
+        "criterion": f"max binary hallucination F0.5 on val.jsonl subject to specificity(SUPPORTED) >= {min_specificity}",
+        "met_min_specificity": bool(eligible),
+        "tau_patch": chosen["tau"],
+        "chosen_metrics": chosen,
+        "grid": grid,
+        "ms_per_claim": ms,
+    }
+    with open(out_json, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, ensure_ascii=False)
+
+    # Persist frozen tau_patch into checkpoint training_summary.json
+    ts_path = os.path.join(model_dir, "training_summary.json")
+    ts = json.load(open(ts_path, encoding="utf-8")) if os.path.exists(ts_path) else {}
+    ts["tau_patch"] = chosen["tau"]
+    ts["val_f05_at_tau"] = chosen["f05"]
+    ts["val_precision_at_tau"] = chosen["precision"]
+    ts["val_recall_at_tau"] = chosen["recall"]
+    ts["val_specificity_at_tau"] = chosen["specificity"]
+    with open(ts_path, "w", encoding="utf-8") as f:
+        json.dump(ts, f, indent=2, ensure_ascii=False)
+
+    print(f"[Gate 3A] Frozen tau_patch={chosen['tau']} on val.jsonl (N={len(val_rows)}): F0.5={chosen['f05']}, P={chosen['precision']}, R={chosen['recall']}, Spec={chosen['specificity']}", flush=True)
+    return payload
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Fase 7 Part 1: Evaluate 4 Local Verifiers Across Held-Out, IndoNLI, and Injection")
     parser.add_argument("--models-dir", default=os.path.join("research", "models"))
     parser.add_argument("--test-jsonl", default=os.path.join("research", "dataset_16k", "test.jsonl"))
+    parser.add_argument("--val-jsonl", default=os.path.join("research", "dataset_16k", "val.jsonl"))
     parser.add_argument("--eval-indonli", action="store_true")
     parser.add_argument("--eval-injection", action="store_true")
     parser.add_argument("--eval-shortcut-audit", action="store_true")
+    parser.add_argument("--calibrate-patch-threshold", action="store_true")
+    parser.add_argument("--skip-heldout", action="store_true")
     parser.add_argument("--out-dir", default=os.path.join("research", "results"))
     args = parser.parse_args()
 
@@ -612,14 +717,21 @@ def main() -> None:
     if not model_dirs:
         raise SystemExit(f"No trained models found under {args.models_dir}")
 
-    print("[Fase 7] Evaluating Held-Out Test Split...", flush=True)
-    heldout_res, _ = _eval_heldout_test(model_dirs, args.test_jsonl)
-    best_slug = max(model_dirs.keys(), key=lambda s: heldout_res["models"][s]["4class_macro_f1"])
-    heldout_res["best_backbone_by_4class_macro_f1"] = best_slug
+    if not args.skip_heldout:
+        print("[Fase 7] Evaluating Held-Out Test Split...", flush=True)
+        heldout_res, _ = _eval_heldout_test(model_dirs, args.test_jsonl)
+        best_slug = max(model_dirs.keys(), key=lambda s: heldout_res["models"][s]["4class_macro_f1"])
+        heldout_res["best_backbone_by_4class_macro_f1"] = best_slug
 
-    with open(os.path.join(args.out_dir, "verifier_benchmark_results.json"), "w", encoding="utf-8") as f:
-        json.dump(heldout_res, f, indent=2, ensure_ascii=False)
-    print(json.dumps({k: {mk: mv for mk, mv in v.items() if mk != "per_class_4"} for k, v in heldout_res["models"].items()}, indent=2))
+        with open(os.path.join(args.out_dir, "verifier_benchmark_results.json"), "w", encoding="utf-8") as f:
+            json.dump(heldout_res, f, indent=2, ensure_ascii=False)
+        print(json.dumps({k: {mk: mv for mk, mv in v.items() if mk != "per_class_4"} for k, v in heldout_res["models"].items()}, indent=2))
+
+    if args.calibrate_patch_threshold:
+        best_p, best_t = model_dirs["mdeberta_v3_base"]
+        cal_out = os.path.join(args.out_dir, "tau_patch_val_calibration.json")
+        res = _calibrate_patch_threshold(best_p, best_t, args.val_jsonl, cal_out, min_specificity=0.85)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
 
     if args.eval_indonli:
         print("\n[Fase 7] Evaluating External Generalization on IndoNLI (EMNLP 2021)...", flush=True)

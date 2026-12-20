@@ -177,7 +177,7 @@ def jfig01_rag_and_acv_conceptual_flow() -> None:
 
     # Lane (c): 2-row serpentine layout (3 boxes top + 2 boxes bottom)
     yc_top, hc = 1.70, 1.15
-    _draw_box(ax, 0.28, yc_top, 2.98, hc, "1. Hybrid + OOC Gate", "RRF + Rerank (Eq. 5–6)\nHonest OOC abstention", fc="white", ec=TEAL, title_color=TEAL, title_fs=10.4, sub_fs=9.1)
+    _draw_box(ax, 0.28, yc_top, 2.98, hc, "1. Hybrid + Grader Gate", "RRF + mMARCO (Eq. 5–6)\nLLM OOC abstention", fc="white", ec=TEAL, title_color=TEAL, title_fs=10.4, sub_fs=9.1)
     _draw_box(ax, 3.60, yc_top, 2.98, hc, "2. Atomic Decomposer", "Split body & footer;\nclaims C = {(c_j, p_j, s_j)}", fc="white", ec=TEAL, title_color=TEAL, title_fs=10.4, sub_fs=9.1)
     _draw_box(ax, 6.92, yc_top, 3.00, hc, "3. Local 4-Class Verifier", "mDeBERTa-v3 (T*, Eq. 4, 8)\nBlind check | USD 0 API", fc="#E8F8F5", ec=TEAL, title_color=NAVY, lw=2.0, title_fs=10.4, sub_fs=9.1)
     _arrow(ax, 3.26, yc_top + hc / 2, 3.60, yc_top + hc / 2, color=TEAL, lw=2.0)
@@ -188,8 +188,8 @@ def jfig01_rag_and_acv_conceptual_flow() -> None:
               "Edit failing paragraphs only | Diff Guard\n+ USD 0 Footer URL Whitelist Guard",
               fc="white", ec=TEAL, title_color=TEAL, title_fs=10.4, sub_fs=9.1)
     _draw_box(ax, 0.28, yc_bot, 4.45, hc, "5. Verified Grounded Output",
-              "0.9164 Faithfulness (+6.62 pp vs. API)\n0.5676 Local NLI | USD 0 Checker Cost",
-              fc="#D1F2EB", ec=TEAL, title_color=NAVY, lw=2.0, title_fs=10.4, sub_fs=9.1)
+              "0.8970 J1 / 0.9305 J2 (+4.7 / +2.5 pp vs. API)\n0.5608 Local NLI | USD 0 Checker Cost",
+              fc="#D1F2EB", ec=TEAL, title_color=NAVY, lw=2.0, title_fs=10.2, sub_fs=8.5)
     _arrow(ax, 8.42, yc_top, 8.42, yc_bot + hc + 0.02, color=TEAL, lw=2.0)
     _arrow(ax, 5.25, yc_bot + hc / 2, 4.73, yc_bot + hc / 2, color=TEAL, lw=2.0)
 
@@ -205,7 +205,7 @@ def jfig01_rag_and_acv_conceptual_flow() -> None:
     )
 
     out_p = OUT_DIR / "jfig01_rag_and_acv_conceptual_flow.png"
-    fig.savefig(out_p)
+    fig.savefig(out_p, bbox_inches="tight", pad_inches=0.14)
     plt.close(fig)
     print(f"Saved {out_p}")
 
@@ -317,15 +317,15 @@ def jfig03_dataset_construction_pipeline() -> None:
     )
     _draw_box(
         ax, xs[2], y2, w, h,
-        "4-Class v2 & Debiased\nContrastive Synthesis",
-        "0: SUP | 1: UNSUP\n2: CONTRA | 3: CULT_OVER\n+2,060 HN + 583 CS Pos",
-        fc="#FEF9F1", ec=AMBER, badge="Step 3", badge_fc=AMBER, title_fs=10.6, sub_fs=9.1
+        "URL+Chunk Disjoint\nPartitioning",
+        "106 clusters FIRST:\nTrain 165 | Val 28 | Test 37\n0 topic/URL/ev leak verified",
+        fc="#E8F8F5", ec=TEAL, badge="Step 3", badge_fc=TEAL, title_fs=10.6, sub_fs=9.1
     )
     _draw_box(
         ax, xs[1], y2, w, h,
-        "URL+Chunk Disjoint\nPartitioning",
-        "106 clusters FIRST:\nTrain 165 | Val 28 | Test 37\n0 topic/URL/ev leak verified",
-        fc="#E8F8F5", ec=TEAL, badge="Step 4", badge_fc=TEAL, title_fs=10.6, sub_fs=9.1
+        "Split-Conditioned\nDebiased Synthesis",
+        "0: SUP | 1: UNSUP\n2: CONTRA | 3: CULT_OVER\n+2,060 HN + 583 CS Pos",
+        fc="#FEF9F1", ec=AMBER, badge="Step 4", badge_fc=AMBER, title_fs=10.6, sub_fs=9.1
     )
     _draw_box(
         ax, xs[0], y2, w, h,
@@ -337,8 +337,8 @@ def jfig03_dataset_construction_pipeline() -> None:
     _arrow(ax, xs[0] + w, y1 + h / 2, xs[1], y1 + h / 2, color=NAVY, lw=2.0)
     _arrow(ax, xs[1] + w, y1 + h / 2, xs[2], y1 + h / 2, color=BLUE, lw=2.0)
     _arrow(ax, xs[2] + w / 2, y1, xs[2] + w / 2, y2 + h + 0.16, color=PURPLE, lw=2.0)
-    _arrow(ax, xs[2], y2 + h / 2, xs[1] + w, y2 + h / 2, color=AMBER, lw=2.0)
-    _arrow(ax, xs[1], y2 + h / 2, xs[0] + w, y2 + h / 2, color=TEAL, lw=2.0)
+    _arrow(ax, xs[2], y2 + h / 2, xs[1] + w, y2 + h / 2, color=TEAL, lw=2.0)
+    _arrow(ax, xs[1], y2 + h / 2, xs[0] + w, y2 + h / 2, color=AMBER, lw=2.0)
 
     ban = FancyBboxPatch((0.22, -0.58), 9.76, 2.22, boxstyle="round,pad=0.02,rounding_size=0.06",
                          facecolor="#F8FAFC", edgecolor=NAVY, linewidth=1.4, zorder=2)
@@ -522,11 +522,11 @@ def jfig07_faithfulness_all_arms_bar() -> None:
     ax.set_ylabel("Mean Score (± 95% Bootstrap CI)", fontsize=11.0)
     ax.tick_params(axis="y", labelsize=10.2)
     ax.grid(axis="y", linestyle="--", alpha=0.35)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.09), ncol=3, frameon=True, fontsize=9.8)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.48, 1.11), ncol=3, frameon=True, fontsize=9.1)
     sns.despine(ax=ax)
 
     out_p = OUT_DIR / "jfig07_faithfulness_all_arms_bar.png"
-    fig.savefig(out_p)
+    fig.savefig(out_p, bbox_inches="tight", pad_inches=0.14)
     plt.close(fig)
     print(f"Saved {out_p}")
 
@@ -597,7 +597,7 @@ def jfig08_surgical_efficacy_and_safety() -> None:
 # -----------------------------------------------------------------------------
 def jfig09_strata_and_pareto() -> None:
     df1 = pd.read_csv(RESULTS_DIR / "evaluated_metrics.csv")
-    df_all = pd.concat([df1, pd.read_csv(RESULTS_DIR / "tier2_evaluated_metrics.csv")], ignore_index=True)
+    df_t2_7 = pd.read_csv(RESULTS_DIR / "tier2_combined_7arms.csv")
 
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8.2, 7.1))
     strata_order = ["head", "long_tail", "multi_hop", "counterfactual", "out_of_context"]
@@ -623,24 +623,24 @@ def jfig09_strata_and_pareto() -> None:
     pareto_arms = ["B0", "B1", "B2", "B3", "S2", "S3-Prose", "S3-Surgical"]
     offsets = {
         "B0": ((12, 4), "left"),
-        "B1": ((0, 12), "center"),
-        "B2": ((12, -16), "left"),
-        "S2": ((-10, -24), "center"),
-        "S3-Prose": ((-12, 10), "right"),
+        "B1": ((0, 14), "center"),
+        "B2": ((12, -20), "left"),
+        "S2": ((-4, -24), "center"),
+        "S3-Prose": ((0, 15), "center"),
         "B3": ((0, -24), "center"),
-        "S3-Surgical": ((-12, 10), "right"),
+        "S3-Surgical": ((0, 14), "center"),
     }
     for arm in pareto_arms:
-        sub = df_all[df_all["system_arm"] == arm]
+        sub = df_t2_7[df_t2_7["system_arm"] == arm]
         tx = sub["total_tokens"].mean() / 1000.0
         ty = sub["faithfulness_final"].mean()
         ax2.scatter(tx, ty, s=180, color=PALETTE_7[arm], edgecolors="black", linewidth=1.2, zorder=5)
         xyoff, ha = offsets[arm]
         ax2.annotate(f"{arm} ({ty:.3f}, {tx:.1f}k)", (tx, ty), textcoords="offset points",
-                     xytext=xyoff, ha=ha, fontsize=9.8, fontweight="bold")
-    ax2.set_xlim(0, 17.5)
-    ax2.set_ylim(-0.08, 0.98)
-    ax2.set_xlabel("Mean Total Tokens per Article (k tokens)", fontsize=10.8)
+                     xytext=xyoff, ha=ha, fontsize=9.6, fontweight="bold")
+    ax2.set_xlim(0, 18.0)
+    ax2.set_ylim(-0.08, 1.00)
+    ax2.set_xlabel("Mean Total Tokens per Article (k tokens; Tier 2, N=80 iso-topic)", fontsize=10.4)
     ax2.set_ylabel("Mean LLM Faithfulness", fontsize=10.8)
     ax2.grid(True, linestyle="--", alpha=0.35)
     sns.despine(ax=ax2)
@@ -648,7 +648,7 @@ def jfig09_strata_and_pareto() -> None:
 
     plt.tight_layout(h_pad=2.0)
     out_p = OUT_DIR / "jfig09_strata_and_pareto.png"
-    fig.savefig(out_p)
+    fig.savefig(out_p, bbox_inches="tight", pad_inches=0.14)
     plt.close(fig)
     print(f"Saved {out_p}")
 
@@ -769,7 +769,7 @@ def jfig12_mast_and_3judge_calibration() -> None:
     ]
     items_sorted = sorted(items, key=lambda t: float(t[1]))
 
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8.2, 7.0))
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8.6, 7.0))
     bars = ax1.barh([x[0] for x in items_sorted], [float(x[1]) for x in items_sorted], color=[x[2] for x in items_sorted], edgecolor="white")
     for b, v in zip(bars, [float(x[1]) for x in items_sorted]):
         ax1.text(v + 0.9, b.get_y() + b.get_height() / 2, f"{v:.1f}%", va="center", ha="left", fontsize=10.2, fontweight="bold")
@@ -809,7 +809,7 @@ def jfig12_mast_and_3judge_calibration() -> None:
 
     plt.tight_layout(h_pad=2.4)
     out_p = OUT_DIR / "jfig12_mast_and_3judge_calibration.png"
-    fig.savefig(out_p)
+    fig.savefig(out_p, bbox_inches="tight", pad_inches=0.14)
     plt.close(fig)
     print(f"Saved {out_p}")
 
@@ -881,54 +881,60 @@ def jfig14_trainable_acv_comparison() -> None:
         "B1": "B1\nDense",
         "B2": "B2\nHybrid",
         "S3-Prose": "S3-Prose\nHolistic",
-        "S3-Surgical": "S3-Surgical\nAPI Checker",
-        "S3-Surgical-Local": "S3-Surgical-Local\n(mDeBERTa, USD 0)",
+        "S3-Surgical": "S3-Surgical\nAPI Checker*",
+        "S3-Surgical-Local": "S3-Surgical-Local\n(mDeBERTa*, $0 Check)",
     }
 
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8.2, 7.0))
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8.4, 7.2))
     x = np.arange(len(arms))
     w = 0.34
     v1_vals = [js["arms"][a]["faithfulness_v1_mean"] for a in arms]
     fin_vals = [js["arms"][a]["faithfulness_final_mean"] for a in arms]
-    b1 = ax1.bar(x - w / 2, v1_vals, w, label="Initial Draft (v1)", color="#7F8C8D")
+    b1 = ax1.bar(x - w / 2, v1_vals, w, label="Initial Draft v1 (*byte-identical)", color="#7F8C8D")
     b2 = ax1.bar(x + w / 2, fin_vals, w, label="Final Draft (Post-Verification)", color=TEAL)
     for b in (*b1, *b2):
         h = b.get_height()
-        ax1.text(b.get_x() + b.get_width() / 2, h + 0.012, f"{h:.3f}", ha="center", va="bottom", fontsize=10.0, fontweight="bold")
+        ax1.text(b.get_x() + b.get_width() / 2, h + 0.011, f"{h:.3f}", ha="center", va="bottom", fontsize=9.8, fontweight="bold")
+    for idx_d in (2, 3, 4):
+        dv = fin_vals[idx_d] - v1_vals[idx_d]
+        ax1.text(x[idx_d] + w / 2, fin_vals[idx_d] + 0.047, f"({dv:+.3f})", ha="center", va="bottom",
+                 fontsize=8.3, fontweight="bold", color=CRIMSON if dv < 0 else NAVY)
     ax1.set_xticks(x)
-    ax1.set_xticklabels([disp[a] for a in arms], fontsize=10.0, fontweight="bold")
+    ax1.set_xticklabels([disp[a] for a in arms], fontsize=9.1, fontweight="bold")
     ax1.set_ylim(0.55, 1.07)
     ax1.set_ylabel("Faithfulness Score (gpt-6-luna)", fontsize=10.8)
-    ax1.legend(loc="upper left", ncol=2, fontsize=10.0, frameon=True)
+    ax1.legend(loc="upper left", ncol=2, fontsize=9.6, frameon=True)
     ax1.grid(axis="y", linestyle="--", alpha=0.35)
     sns.despine(ax=ax1)
     _panel_tag(ax1, "(a)")
 
-    rev_toks = [js["arms"][a]["reviewer_decomposer_tokens_mean"] for a in arms]
+    tot_toks_k = [js["arms"][a]["total_tokens_mean"] / 1000.0 for a in arms]
+    tot_usd = [js["arms"][a]["total_commercial_usd_per_100"] for a in arms]
     cols = ["#5499C7", BLUE, PURPLE, AMBER, TEAL]
     ann_offsets = {
-        "B1": ((12, 8), "left"),
-        "B2": ((12, -14), "left"),
-        "S3-Prose": ((10, 10), "left"),
-        "S3-Surgical": ((0, -24), "center"),
-        "S3-Surgical-Local": ((0, 15), "center"),
+        "B1": ((8, 12), "left"),
+        "B2": ((8, -24), "left"),
+        "S3-Prose": ((0, 14), "center"),
+        "S3-Surgical": ((-4, -28), "center"),
+        "S3-Surgical-Local": ((-8, 14), "right"),
     }
-    for a, rt, fv, col in zip(arms, rev_toks, fin_vals, cols):
-        ax2.scatter(rt, fv, s=200 if "Local" in a else 135, color=col, edgecolor="black", zorder=5)
+    for a, tk, fv, cu, col in zip(arms, tot_toks_k, fin_vals, tot_usd, cols):
+        ax2.scatter(tk, fv, s=205 if "Local" in a else 140, color=col, edgecolor="black", linewidth=1.1, zorder=5)
         xyo, ha = ann_offsets[a]
-        ax2.annotate(f"{a} ({fv:.4f}, {rt:.0f} tok)", (rt, fv), textcoords="offset points", xytext=xyo,
-                     ha=ha, fontsize=9.8, fontweight="bold" if "Local" in a else "normal")
-    ax2.set_xlim(-600, max(rev_toks) * 1.24)
-    ax2.set_ylim(0.71, 0.99)
-    ax2.set_xlabel("Mean Reviewer / Decomposer API Tokens (USD 0 Local Checker)", fontsize=10.8)
-    ax2.set_ylabel("Final Faithfulness Score", fontsize=10.8)
+        lbl = f"{a}\n({fv:.3f}, {tk:.1f}k tok, ${cu:.2f}/100)"
+        ax2.annotate(lbl, (tk, fv), textcoords="offset points", xytext=xyo,
+                     ha=ha, fontsize=8.8, fontweight="bold" if "Local" in a else "normal")
+    ax2.set_xlim(1.2, 22.8)
+    ax2.set_ylim(0.735, 0.965)
+    ax2.set_xlabel("Mean Total Tokens per Article (k tokens; Writer + Grader + Decomp. + Check)", fontsize=9.9)
+    ax2.set_ylabel("Final Faithfulness (Judge 1)", fontsize=10.8)
     ax2.grid(True, linestyle="--", alpha=0.35)
     sns.despine(ax=ax2)
     _panel_tag(ax2, "(b)")
 
-    plt.tight_layout(h_pad=2.0)
+    plt.tight_layout(h_pad=2.1)
     out_p = OUT_DIR / "jfig14_trainable_acv_comparison.png"
-    fig.savefig(out_p)
+    fig.savefig(out_p, bbox_inches="tight", pad_inches=0.14)
     plt.close(fig)
     print(f"Saved {out_p}")
 
@@ -937,35 +943,45 @@ def jfig14_trainable_acv_comparison() -> None:
 # FIGURE 15: Executive Summary Impact Visual (Stacked 2x1 -> 0.76x, large cards!)
 # -----------------------------------------------------------------------------
 def jfig15_executive_summary_impact() -> None:
-    fig = plt.figure(figsize=(8.4, 7.6))
-    gs = fig.add_gridspec(2, 1, height_ratios=[1.05, 1.15], hspace=0.28)
+    js = json.load(open(RESULTS_DIR / "s3_local_comparison_summary.json", encoding="utf-8"))
+    f_loc = js["arms"]["S3-Surgical-Local"]["faithfulness_final_mean"] * 100
+    f_j2 = js["arms"]["S3-Surgical-Local"]["judge2_faithfulness_final_mean"] * 100
+    nli_loc = js["arms"]["S3-Surgical-Local"]["nli_entail_ratio_mean"] * 100
+    f_b2 = js["arms"]["B2"]["faithfulness_final_mean"] * 100
+    nli_b2 = js["arms"]["B2"]["nli_entail_ratio_mean"] * 100
+    inj_v2 = json.load(open(RESULTS_DIR / "verifier_injection_results.json", encoding="utf-8"))["models"]
+    zs_f1 = inj_v2["zeroshot_mdeberta_xnli"]["f1_score"] * 100
+    loc_f1 = inj_v2["mdeberta_v3_base"]["f1_score"] * 100
+
+    fig = plt.figure(figsize=(8.8, 7.8))
+    gs = fig.add_gridspec(2, 1, height_ratios=[1.08, 1.15], hspace=0.28)
     ax1 = fig.add_subplot(gs[0])
     ax2 = fig.add_subplot(gs[1])
 
     metrics = [
-        "External Checker API Cost (RQ5)",
-        "Non-LLM NLI Entailment (RQ5)",
-        "Held-Out Faithfulness (RQ5)",
-        "Adversarial Stress F1 (RQ4)",
-        "Retrieval Precision@10 (RQ1)",
-        "In-Domain False Refusal (RQ1)",
+        "Checker API Share (API ACV -> Local)",
+        "Local NLI Entailment (B2 -> Local ACV)",
+        "Held-Out Faithfulness J1 (B2 -> Local)",
+        "Stress Suite F1 (ZS NLI -> mDeBERTa)",
+        "Retrieval Precision@10 (B1 -> B2)",
+        "In-Domain False Refusal (B1 -> B2)",
     ]
-    baseline_vals = [100.0, 38.38, 78.58, 82.86, 50.25, 24.78]
-    proposed_vals = [0.0, 56.76, 91.64, 88.08, 91.00, 0.43]
+    baseline_vals = [100.0, nli_b2, f_b2, zs_f1, 50.25, 24.78]
+    proposed_vals = [0.0, nli_loc, f_loc, loc_f1, 91.00, 0.43]
 
     y = np.arange(len(metrics))
     h = 0.36
-    b1 = ax1.barh(y - h / 2, baseline_vals, h, label="Baseline / Prose Reference", color="#B0BEC5", edgecolor="white")
-    b2 = ax1.barh(y + h / 2, proposed_vals, h, label="Proposed Trainable ACV-RAG", color=TEAL, edgecolor="white")
+    b1 = ax1.barh(y - h / 2, baseline_vals, h, label="Named Reference Arm", color="#B0BEC5", edgecolor="white")
+    b2 = ax1.barh(y + h / 2, proposed_vals, h, label="Improved / Proposed Arm", color=TEAL, edgecolor="white")
     for b, v in zip(b1, baseline_vals):
-        ax1.text(v + 1.4, b.get_y() + b.get_height() / 2, f"{v:.2f}%", va="center", ha="left", fontsize=9.8, color="#424949")
+        ax1.text(v + 1.4, b.get_y() + b.get_height() / 2, f"{v:.2f}%", va="center", ha="left", fontsize=9.4, color="#424949")
     for b, v in zip(b2, proposed_vals):
-        ax1.text(v + 1.4, b.get_y() + b.get_height() / 2, f"{v:.2f}%", va="center", ha="left", fontsize=10.2, fontweight="bold", color=NAVY)
+        ax1.text(v + 1.4, b.get_y() + b.get_height() / 2, f"{v:.2f}%", va="center", ha="left", fontsize=9.8, fontweight="bold", color=NAVY)
     ax1.set_yticks(y)
-    ax1.set_yticklabels(metrics, fontsize=10.2, fontweight="bold")
+    ax1.set_yticklabels(metrics, fontsize=9.4, fontweight="bold")
     ax1.set_xlim(0, 118)
-    ax1.set_xlabel("Percentage / Scaled Score (%)", fontsize=10.5)
-    ax1.legend(loc="upper center", bbox_to_anchor=(0.50, 1.15), ncol=2, fontsize=10.0, frameon=True)
+    ax1.set_xlabel("Percentage / Scaled Score (%)", fontsize=10.4)
+    ax1.legend(loc="upper center", bbox_to_anchor=(0.48, 1.15), ncol=2, fontsize=9.6, frameon=True)
     ax1.grid(axis="x", linestyle="--", alpha=0.35)
     sns.despine(ax=ax1)
     _panel_tag(ax1, "(a)", x=-0.02, y=1.14)
@@ -977,15 +993,15 @@ def jfig15_executive_summary_impact() -> None:
 
     cards = [
         ("RQ1", BLUE, "Hybrid Retrieval Eliminates Abstention Failures",
-         "Precision@10: 0.5025 -> 0.9100 (+40.75 pp); false refusals: 24.78% -> 0.43%."),
-        ("RQ2", PURPLE, "Sub-Genre Bleed Justifies Atomic Claim Auditing",
-         "95.61% primary match, yet 43.42% multi-theme overlap (Culture: 56.14%)."),
+         "Precision@10: 0.5025 -> 0.9100 (+40.75 pp); false refusals: 24.78% -> 0.43% (B2)."),
+        ("RQ2", PURPLE, "Multi-Theme Prose Profile Motivates Atomic Auditing",
+         "95.61% match; 43.42% overlap (>=15%); null Spearman rho=-0.049 (p=0.459)."),
         ("RQ3", AMBER, "Surgical Repair Stops Regression & Self-Bias",
-         "ACV beats S3-Prose (+5.23 pp, p < 1e-10) & Self-RAG (32.5% regression)."),
+         "ACV beats S3-Prose (+5.23 pp, p<1e-10) & Self-RAG (32.5% regression)."),
         ("RQ4", NAVY, "Domain-Trained Local Encoder Beats Zero-Shot",
-         "mDeBERTa-v3 (v2 corpus): 0.6718 4c-F1, 0.8808 stress F1 (USD 0)."),
-        ("RQ5", TEAL, "Zero-API Local ACV-RAG Sets New Grounding Ceiling",
-         "0.9164 held-out faithfulness (+6.62 pp vs. API ACV, p = 0.000254, USD 0)."),
+         f"mDeBERTa-v3 (v2): 0.6718 4c-F1; Stress {loc_f1/100:.4f} vs. ZS {zs_f1/100:.4f} (+{(loc_f1-zs_f1):.2f} pp)."),
+        ("RQ5", TEAL, "Paired Zero-Checker ACV-RAG Leads All 3 Judges",
+         f"Identical v1 (0.8452): {f_loc/100:.4f} J1 / {f_j2/100:.4f} J2 / {nli_loc/100:.4f} NLI; 0/37 VAP drops."),
     ]
     cy = 8.20
     for rq, col, head, desc in cards:
@@ -994,12 +1010,12 @@ def jfig15_executive_summary_impact() -> None:
         ax2.add_patch(FancyBboxPatch((0.20, cy + 0.40), 0.95, 0.88, boxstyle="round,pad=0.02,rounding_size=0.10",
                                      facecolor=col, edgecolor="none", zorder=3))
         ax2.text(0.675, cy + 0.84, rq, ha="center", va="center", fontsize=11.0, fontweight="bold", color="white", zorder=4)
-        ax2.text(1.35, cy + 1.15, head, ha="left", va="center", fontsize=10.6, fontweight="bold", color="#1B2631", zorder=4)
-        ax2.text(1.35, cy + 0.48, desc, ha="left", va="center", fontsize=9.8, color="#2C3E50", zorder=4)
+        ax2.text(1.35, cy + 1.15, head, ha="left", va="center", fontsize=10.5, fontweight="bold", color="#1B2631", zorder=4)
+        ax2.text(1.35, cy + 0.48, desc, ha="left", va="center", fontsize=9.4, color="#2C3E50", zorder=4)
         cy -= 2.02
 
     out_p = OUT_DIR / "jfig15_executive_summary_impact.png"
-    fig.savefig(out_p)
+    fig.savefig(out_p, bbox_inches="tight", pad_inches=0.14)
     plt.close(fig)
     print(f"Saved {out_p}")
 

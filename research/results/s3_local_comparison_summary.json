@@ -1,20 +1,146 @@
 {
-  "version": "v2",
+  "version": "v2.1",
   "n_heldout_topics": 37,
   "best_verifier_checkpoint": "research/models/mdeberta_v3_base",
+  "temperature_scaling_T": 1.3141,
+  "tau_patch_frozen_from_val": 0.75,
+  "branched_byte_identical_from": "S3-Surgical (Tier 1)",
+  "pricing_assumptions_usd_per_1m_75in_25out": {
+    "gemini_3_5_flash_lite_in_out": [
+      0.3,
+      2.5
+    ],
+    "gemini_3_5_flash_lite_blended": 0.85,
+    "gpt_oss_120b_openrouter_in_out": [
+      0.06,
+      0.25
+    ],
+    "gpt_oss_120b_blended": 0.1075,
+    "local_mdeberta_v3_checker": 0.0
+  },
+  "judge1_batch_audit": {
+    "batch_id": "sync_fallback_after_cancel:batch_6b27b8ced7648190b028bffa695b71ac",
+    "mode": "sync_gpt-6-luna_default_reasoning",
+    "n_responses": 84,
+    "errors": 0,
+    "prompt_tokens": 206054,
+    "completion_tokens": 174916,
+    "reasoning_tokens": 84264,
+    "responses_with_reasoning_gt0": 84,
+    "actual_batch_usd": 0.1081,
+    "anchor_10_drift": {
+      "n_anchors": 10,
+      "tier1_nov29_mean": 0.8364,
+      "rejudge_dec20_mean": 0.8342,
+      "mean_diff": -0.0021,
+      "passed_le_001": true,
+      "pairs": [
+        {
+          "topic_id": "CF_04",
+          "tier1_nov29": 0.8857,
+          "rejudge_dec20": 0.9615,
+          "diff": 0.0758
+        },
+        {
+          "topic_id": "CF_12",
+          "tier1_nov29": 0.8667,
+          "rejudge_dec20": 0.8333,
+          "diff": -0.0334
+        },
+        {
+          "topic_id": "H_B07",
+          "tier1_nov29": 0.8571,
+          "rejudge_dec20": 0.7857,
+          "diff": -0.0714
+        },
+        {
+          "topic_id": "H_B15",
+          "tier1_nov29": 0.871,
+          "rejudge_dec20": 0.8333,
+          "diff": -0.0377
+        },
+        {
+          "topic_id": "H_S03",
+          "tier1_nov29": 0.7083,
+          "rejudge_dec20": 0.7353,
+          "diff": 0.027
+        },
+        {
+          "topic_id": "H_S11",
+          "tier1_nov29": 0.8333,
+          "rejudge_dec20": 0.8421,
+          "diff": 0.0088
+        },
+        {
+          "topic_id": "H_S13",
+          "tier1_nov29": 0.7407,
+          "rejudge_dec20": 0.8333,
+          "diff": 0.0926
+        },
+        {
+          "topic_id": "L_B02",
+          "tier1_nov29": 0.9143,
+          "rejudge_dec20": 0.8824,
+          "diff": -0.0319
+        },
+        {
+          "topic_id": "L_K14",
+          "tier1_nov29": 0.7143,
+          "rejudge_dec20": 0.6923,
+          "diff": -0.022
+        },
+        {
+          "topic_id": "MH_04",
+          "tier1_nov29": 0.9722,
+          "rejudge_dec20": 0.9429,
+          "diff": -0.0293
+        }
+      ]
+    }
+  },
+  "judge2_batch_audit": {
+    "batch_id": "batch_6b27b8d2e2c08190a220a17a597f4017",
+    "model": "gpt-6.2-sol",
+    "n_responses": 169,
+    "errors": 0,
+    "prompt_tokens": 580167,
+    "completion_tokens": 565645,
+    "reasoning_tokens": 71847,
+    "actual_batch_usd": 1.4214
+  },
+  "total_actual_openai_batch_usd": 1.5294,
   "arms": {
     "B1": {
       "n": 37,
       "faithfulness_v1_mean": 0.8244,
       "faithfulness_final_mean": 0.8244,
+      "faithfulness_gain_mean": 0.0,
       "faithfulness_nonrefusal_mean": 0.7759,
+      "judge2_faithfulness_final_mean": 0.8911,
       "nli_entail_ratio_mean": 0.4703,
       "nli_mean_entail_prob": 0.4883,
       "answer_relevance_mean": 0.6603,
       "car_rate": 0.6667,
+      "judge1_claims_mean": 30.21,
+      "decomposer_claims_v1_mean": null,
+      "decomposer_claims_final_mean": null,
+      "words_v1_mean": 405.2,
+      "words_final_mean": 405.2,
+      "words_change_pct": 0.0,
+      "paras_v1_mean": 4.49,
+      "paras_final_mean": 4.49,
+      "grader_tokens_mean": 0.0,
+      "writer_tokens_mean": 3469.8,
+      "decomposer_tokens_mean": 0.0,
+      "checker_tokens_mean": 0.0,
       "reviewer_decomposer_tokens_mean": 0.0,
       "total_tokens_mean": 3469.8,
       "total_latency_s_mean": 6.93,
+      "checker_api_usd_per_100": 0.0,
+      "total_commercial_usd_per_100": 0.2949,
+      "revision_count_mean": 1.0,
+      "is_passed_rate": 1.0,
+      "rolled_back_count": null,
       "regression_rate_mean": null,
       "paragraph_preservation_mean": null,
       "vap_v1_mean": null,
@@ -24,14 +150,33 @@
       "n": 37,
       "faithfulness_v1_mean": 0.7858,
       "faithfulness_final_mean": 0.7858,
+      "faithfulness_gain_mean": 0.0,
       "faithfulness_nonrefusal_mean": 0.7858,
+      "judge2_faithfulness_final_mean": 0.8664,
       "nli_entail_ratio_mean": 0.3838,
       "nli_mean_entail_prob": 0.377,
       "answer_relevance_mean": 0.863,
       "car_rate": 0.8333,
+      "judge1_claims_mean": 32.08,
+      "decomposer_claims_v1_mean": null,
+      "decomposer_claims_final_mean": null,
+      "words_v1_mean": 499.2,
+      "words_final_mean": 499.2,
+      "words_change_pct": 0.0,
+      "paras_v1_mean": 5.32,
+      "paras_final_mean": 5.32,
+      "grader_tokens_mean": 0.0,
+      "writer_tokens_mean": 3559.8,
+      "decomposer_tokens_mean": 0.0,
+      "checker_tokens_mean": 0.0,
       "reviewer_decomposer_tokens_mean": 0.0,
       "total_tokens_mean": 3559.8,
       "total_latency_s_mean": 7.9,
+      "checker_api_usd_per_100": 0.0,
+      "total_commercial_usd_per_100": 0.3026,
+      "revision_count_mean": 1.0,
+      "is_passed_rate": 1.0,
+      "rolled_back_count": null,
       "regression_rate_mean": null,
       "paragraph_preservation_mean": null,
       "vap_v1_mean": null,
@@ -41,14 +186,33 @@
       "n": 37,
       "faithfulness_v1_mean": 0.8043,
       "faithfulness_final_mean": 0.7963,
+      "faithfulness_gain_mean": -0.008,
       "faithfulness_nonrefusal_mean": 0.7963,
+      "judge2_faithfulness_final_mean": 0.8509,
       "nli_entail_ratio_mean": 0.3297,
       "nli_mean_entail_prob": 0.3462,
       "answer_relevance_mean": 0.8803,
       "car_rate": 0.6667,
+      "judge1_claims_mean": 33.08,
+      "decomposer_claims_v1_mean": null,
+      "decomposer_claims_final_mean": null,
+      "words_v1_mean": 490.1,
+      "words_final_mean": 492.3,
+      "words_change_pct": 0.45,
+      "paras_v1_mean": 5.35,
+      "paras_final_mean": 5.35,
+      "grader_tokens_mean": 1347.3,
+      "writer_tokens_mean": 3900.9,
+      "decomposer_tokens_mean": 0.0,
+      "checker_tokens_mean": 4242.5,
       "reviewer_decomposer_tokens_mean": 4242.5,
       "total_tokens_mean": 9490.7,
       "total_latency_s_mean": 8.8,
+      "checker_api_usd_per_100": 0.0456,
+      "total_commercial_usd_per_100": 0.4917,
+      "revision_count_mean": 1.11,
+      "is_passed_rate": 1.0,
+      "rolled_back_count": null,
       "regression_rate_mean": null,
       "paragraph_preservation_mean": null,
       "vap_v1_mean": null,
@@ -58,14 +222,33 @@
       "n": 37,
       "faithfulness_v1_mean": 0.8452,
       "faithfulness_final_mean": 0.8502,
+      "faithfulness_gain_mean": 0.005,
       "faithfulness_nonrefusal_mean": 0.8502,
+      "judge2_faithfulness_final_mean": 0.9054,
       "nli_entail_ratio_mean": 0.4649,
       "nli_mean_entail_prob": 0.4517,
       "answer_relevance_mean": 0.8292,
       "car_rate": 0.6667,
+      "judge1_claims_mean": 30.41,
+      "decomposer_claims_v1_mean": 17.86,
+      "decomposer_claims_final_mean": 20.05,
+      "words_v1_mean": 526.4,
+      "words_final_mean": 526.8,
+      "words_change_pct": 0.08,
+      "paras_v1_mean": 5.43,
+      "paras_final_mean": 5.43,
+      "grader_tokens_mean": 1347.2,
+      "writer_tokens_mean": 5404.8,
+      "decomposer_tokens_mean": 3949.2,
+      "checker_tokens_mean": 6021.2,
       "reviewer_decomposer_tokens_mean": 9970.5,
       "total_tokens_mean": 16722.4,
       "total_latency_s_mean": 20.83,
+      "checker_api_usd_per_100": 0.0647,
+      "total_commercial_usd_per_100": 0.9743,
+      "revision_count_mean": 1.41,
+      "is_passed_rate": 0.9189,
+      "rolled_back_count": null,
       "regression_rate_mean": 0.0127,
       "paragraph_preservation_mean": 0.9385,
       "vap_v1_mean": 0.9818,
@@ -73,46 +256,131 @@
     },
     "S3-Surgical-Local": {
       "n": 37,
-      "faithfulness_v1_mean": 0.8903,
-      "faithfulness_final_mean": 0.9164,
-      "faithfulness_nonrefusal_mean": 0.9164,
-      "nli_entail_ratio_mean": 0.5676,
-      "nli_mean_entail_prob": 0.5451,
-      "answer_relevance_mean": 0.7808,
-      "car_rate": 1.0,
-      "reviewer_decomposer_tokens_mean": 7825.2,
-      "total_tokens_mean": 22737.6,
-      "total_latency_s_mean": 26.27,
-      "regression_rate_mean": 0.2495,
-      "paragraph_preservation_mean": 0.1874,
-      "vap_v1_mean": 0.57,
-      "vap_final_mean": 0.6736
+      "faithfulness_v1_mean": 0.8452,
+      "faithfulness_final_mean": 0.897,
+      "faithfulness_gain_mean": 0.0518,
+      "faithfulness_nonrefusal_mean": 0.897,
+      "judge2_faithfulness_final_mean": 0.9305,
+      "nli_entail_ratio_mean": 0.5608,
+      "nli_mean_entail_prob": 0.5455,
+      "answer_relevance_mean": 0.8108,
+      "car_rate": 0.5,
+      "judge1_claims_mean": 29.46,
+      "decomposer_claims_v1_mean": 17.59,
+      "decomposer_claims_final_mean": 19.24,
+      "words_v1_mean": 526.4,
+      "words_final_mean": 506.1,
+      "words_change_pct": -3.86,
+      "paras_v1_mean": 5.43,
+      "paras_final_mean": 5.43,
+      "grader_tokens_mean": 1347.2,
+      "writer_tokens_mean": 10518.2,
+      "decomposer_tokens_mean": 6528.2,
+      "checker_tokens_mean": 0.0,
+      "reviewer_decomposer_tokens_mean": 6528.2,
+      "total_tokens_mean": 18393.6,
+      "total_latency_s_mean": 22.54,
+      "checker_api_usd_per_100": 0.0,
+      "total_commercial_usd_per_100": 1.5635,
+      "revision_count_mean": 2.62,
+      "is_passed_rate": 0.0811,
+      "rolled_back_count": 28,
+      "regression_rate_mean": 0.1326,
+      "paragraph_preservation_mean": 0.4859,
+      "vap_v1_mean": 0.6545,
+      "vap_final_mean": 0.7936
     }
   },
   "wilcoxon_local_vs": {
     "B1": {
       "n_paired": 37,
-      "mean_diff": 0.092,
-      "wilcoxon_stat": 118.0,
-      "p_value": 0.0004440157790668309
+      "mean_diff": 0.0726,
+      "wilcoxon_stat": 167.5,
+      "p_value": 0.009318566393669302
     },
     "B2": {
       "n_paired": 37,
-      "mean_diff": 0.1306,
-      "wilcoxon_stat": 27.0,
-      "p_value": 1.83499651029706e-08
+      "mean_diff": 0.1111,
+      "wilcoxon_stat": 13.0,
+      "p_value": 4.970151424788799e-07
     },
     "S3-Prose": {
       "n_paired": 37,
-      "mean_diff": 0.1201,
-      "wilcoxon_stat": 6.0,
-      "p_value": 4.0745362639427185e-10
+      "mean_diff": 0.1007,
+      "wilcoxon_stat": 37.0,
+      "p_value": 8.3498889580369e-08
     },
     "S3-Surgical": {
       "n_paired": 37,
-      "mean_diff": 0.0662,
-      "wilcoxon_stat": 109.0,
-      "p_value": 0.000253513184266779
+      "mean_diff": 0.0468,
+      "wilcoxon_stat": 146.5,
+      "p_value": 0.001983227682583785
+    }
+  },
+  "wilcoxon_judge2_local_vs": {
+    "B1": {
+      "n_paired": 37,
+      "mean_diff": 0.0394,
+      "wilcoxon_stat": 177.0,
+      "p_value": 0.014251945372513494
+    },
+    "B2": {
+      "n_paired": 37,
+      "mean_diff": 0.0641,
+      "wilcoxon_stat": 45.0,
+      "p_value": 2.4441396817564964e-07
+    },
+    "S3-Prose": {
+      "n_paired": 37,
+      "mean_diff": 0.0796,
+      "wilcoxon_stat": 38.0,
+      "p_value": 9.605719242244959e-08
+    },
+    "S3-Surgical": {
+      "n_paired": 37,
+      "mean_diff": 0.0251,
+      "wilcoxon_stat": 154.0,
+      "p_value": 0.002886003207584688
+    }
+  },
+  "wilcoxon_judge3_nli_local_vs": {
+    "B1": {
+      "n_paired": 37,
+      "mean_diff": 0.0905,
+      "wilcoxon_stat": 238.0,
+      "p_value": 0.08664071433296198
+    },
+    "B2": {
+      "n_paired": 37,
+      "mean_diff": 0.177,
+      "wilcoxon_stat": 122.5,
+      "p_value": 0.0005453817919148833
+    },
+    "S3-Prose": {
+      "n_paired": 37,
+      "mean_diff": 0.2311,
+      "wilcoxon_stat": 53.0,
+      "p_value": 6.579779032817809e-06
+    },
+    "S3-Surgical": {
+      "n_paired": 37,
+      "mean_diff": 0.096,
+      "wilcoxon_stat": 195.0,
+      "p_value": 0.018138153688804146
+    }
+  },
+  "wilcoxon_gain_local_vs": {
+    "S3-Prose": {
+      "n_paired": 37,
+      "mean_diff": 0.0598,
+      "wilcoxon_stat": 91.5,
+      "p_value": 8.763850050636071e-05
+    },
+    "S3-Surgical": {
+      "n_paired": 37,
+      "mean_diff": 0.0468,
+      "wilcoxon_stat": 146.5,
+      "p_value": 0.001983227682583785
     }
   }
 }

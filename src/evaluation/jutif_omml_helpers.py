@@ -167,16 +167,15 @@ DISPLAY_EQUATIONS: Dict[str, str] = {
         + _mr(" + ", plain=True)
         + _mfrac(_mr("1", plain=True), _msub(_mr("k"), _mr("rrf", plain=True)) + _mr(" + ", plain=True) + _msub(_mr("r"), _mr("dense", plain=True)) + _mdelim(_mr("q, d")))
     ),
-    # Eq (6): Cross-Encoder Reranking & OOC Abstention Gate (RAG Reranking Formula)
+    # Eq (6): LLM Context Relevance Grader & Honest Abstention Gate (matches retrieve_corrective)
     "6": (
         _msub(_mr("E"), _mr("k")) + _mdelim(_mr("q"))
         + _mr(" = ", plain=True)
         + _mdelim(
             _mr("d ∈ ") + _msub(_mr("Top"), _mr("k")) + _mdelim(_mr("q"))
-            + _mr(" : ", plain=True)
-            + _msub(_mr("s"), _mr("ce", plain=True)) + _mdelim(_mr("q, d"))
-            + _mr(" ≥ ", plain=True)
-            + _msub(_mr("τ"), _mr("OOC", plain=True)),
+            + _mr(" : ")
+            + _msub(_mr("G"), _mr("rel", plain=True)) + _mdelim(_mr("q, d"))
+            + _mr(" = 1", plain=True),
             beg="{",
             end="}",
         )
@@ -240,7 +239,7 @@ INLINE_OMML: Dict[str, str] = {
     ),
     "primary_match": _mr("𝟙", plain=True) + _mdelim(_msub(_mr("arg max", plain=True), _mr("g")) + _mr(" ") + _msub(_mr("π"), _mr("a,g")) + _mr(" = ") + _msup(_mr("g"), _mr("∗", plain=True)) + _mdelim(_mr("t")), beg="[", end="]"),
     "para_purity": _msub(_mr("π"), _mr("a,") + _msup(_mr("g"), _mr("∗", plain=True)) + _mdelim(_mr("t"))),
-    "multi_overlap": _mr("𝟙", plain=True) + _mdelim(_msub(_mr("max", plain=True), _mr("g ≠ ") + _msup(_mr("g"), _mr("∗", plain=True)) + _mdelim(_mr("t"))) + _mr(" ") + _msub(_mr("π"), _mr("a,g")) + _mr(" ≥ 0.20"), beg="[", end="]"),
+    "multi_overlap": _mr("𝟙", plain=True) + _mdelim(_msub(_mr("max", plain=True), _mr("g ≠ ") + _msup(_mr("g"), _mr("∗", plain=True)) + _mdelim(_mr("t"))) + _mr(" ") + _msub(_mr("π"), _mr("a,g")) + _mr(" ≥ 0.15"), beg="[", end="]"),
     "H_norm_0": _msub(_mr("H"), _mr("norm", plain=True)) + _mdelim(_mr("a")) + _mr(" = 0"),
     "topic_disjoint": (
         _mr("|") + _msub(_mr("T"), _mr("train", plain=True)) + _mr(" ∩ ") + _msub(_mr("T"), _mr("val", plain=True))
@@ -248,6 +247,8 @@ INLINE_OMML: Dict[str, str] = {
         + _mr("| = |") + _msub(_mr("T"), _mr("val", plain=True)) + _mr(" ∩ ") + _msub(_mr("T"), _mr("test", plain=True)) + _mr("| = 0")
     ),
     "k_rrf_60": _msub(_mr("k"), _mr("rrf", plain=True)) + _mr(" = 60"),
+    "G_rel": _msub(_mr("G"), _mr("rel", plain=True)) + _mdelim(_mr("q, d")),
+    "E_k_empty": _msub(_mr("E"), _mr("k")) + _mdelim(_mr("q")) + _mr(" = ∅"),
     "tau_ooc": _msub(_mr("τ"), _mr("OOC", plain=True)),
     "s_ce": _msub(_mr("s"), _mr("ce", plain=True)) + _mdelim(_mr("q, d")),
     "E_k": _msub(_mr("E"), _mr("k")),
@@ -356,7 +357,7 @@ EQ_MATH_WIDTH_DXA: Dict[str, int] = {
     "3": 5690,
     "4": 4130,
     "5": 5440,
-    "6": 4490,
+    "6": 4620,
     "7": 3580,
     "8": 5230,
 }

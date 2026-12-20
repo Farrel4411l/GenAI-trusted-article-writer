@@ -65,9 +65,10 @@ def run_single_arm(
     frozen_index: Optional[FrozenCorpusIndex] = None,
     max_retries: int = 3,
     local_verifier: Optional[LocalClaimVerifier] = None,
+    branch_source_record: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Executes one experimental arm on one benchmark topic using the Frozen Corpus."""
-    if frozen_index is None and arm != "B0":
+    if frozen_index is None and arm != "B0" and branch_source_record is None:
         frozen_index = FrozenCorpusIndex()
 
     topic = topic_item["topic"]
@@ -77,8 +78,14 @@ def run_single_arm(
     retrieved_context = ""
     grader_tokens = 0
     retrieved_urls: List[str] = []
+    retrieval_latency_s = 0.0
 
-    if arm == "B0":
+    if branch_source_record is not None and arm == "S3-Surgical-Local":
+        retrieved_urls = list(branch_source_record.get("retrieved_urls") or [])
+        retrieved_context = str(branch_source_record.get("retrieved_context") or "")
+        grader_tokens = int(branch_source_record.get("grader_tokens") or 0)
+        retrieval_latency_s = float(branch_source_record.get("retrieval_latency_s") or 0.0)
+    elif arm == "B0":
         retrieved_context = ""
     elif arm == "B1":
         chunks = frozen_index.retrieve_b1_dense(topic_item, k=10)
@@ -95,7 +102,8 @@ def run_single_arm(
     else:
         raise ValueError(f"Unknown experimental arm: {arm}")
 
-    retrieval_latency_s = round(time.perf_counter() - ret_t0, 3)
+    if branch_source_record is None or arm != "S3-Surgical-Local":
+        retrieval_latency_s = round(time.perf_counter() - ret_t0, 3)
 
     writer_llm = build_strict_llm(writer_model_id, temperature=0.7, thinking_budget=0, timeout=120)
     eff_reviewer_id = writer_model_id if arm == "S2" else reviewer_model_id
@@ -214,6 +222,16 @@ def run_single_arm(
             raise ValueError("arm='S3-Surgical-Local' requires a loaded LocalClaimVerifier.")
         checker_llm = None if is_local else build_strict_llm(eff_reviewer_id, temperature=0.0, timeout=120)
         decomp_llm = build_strict_llm(writer_model_id, temperature=0.0, thinking_budget=0, timeout=120)
+        init_v1 = None
+        init_w_tok = 0
+        if is_local and branch_source_record is not None:
+            init_v1 = str(branch_source_record.get("draft_v1") or "")
+            br_hist = branch_source_record.get("revision_history") or []
+            if br_hist and br_hist[0].get("writer_tokens") is not None:
+                init_w_tok = int(br_hist[0]["writer_tokens"])
+            else:
+                br_rev = max(1, int(branch_source_record.get("revision_count") or 1))
+                init_w_tok = int(round(int(branch_source_record.get("writer_tokens") or 0) / br_rev))
         acv_res = run_acv_rag_pipeline(
             topic=topic,
             context=retrieved_context,
@@ -222,6 +240,8 @@ def run_single_arm(
             decomposer_llm=decomp_llm,
             max_retries=max_retries,
             local_verifier=local_verifier if is_local else None,
+            initial_draft_v1=init_v1,
+            initial_writer_tokens=init_w_tok,
         )
         draft_v1 = acv_res["draft_v1"]
         draft_final = acv_res["draft_final"]
@@ -238,6 +258,10 @@ def run_single_arm(
             "regressed_claims": acv_res.get("regressed_claims"),
             "paragraph_preservation_rate": acv_res.get("paragraph_preservation_rate"),
             "surgical_edit_efficiency": acv_res.get("surgical_edit_efficiency"),
+            "rolled_back": acv_res.get("rolled_back", False),
+            "checker_tokens": acv_res.get("checker_tokens", 0),
+            "decomposer_tokens": acv_res.get("decomposer_tokens", 0),
+            "branched_from_arm": branch_source_record.get("system_arm") if (is_local and branch_source_record) else None,
         }
 
     total_latency_s = round(time.perf_counter() - t0, 3)
@@ -314,6 +338,8 @@ def main() -> None:
     parser.add_argument("--no-resume", action="store_true")
     parser.add_argument("--verifier-checkpoint", default=None, help="Path to fine-tuned local verifier checkpoint for S3-Surgical-Local")
     parser.add_argument("--held-out-only", action="store_true", help="Filter topics strictly to Held-Out Test Split in research/dataset_16k/test.jsonl")
+    parser.add_argument("--branch-from-jsonl", default=None, help="Optional JSONL to reuse byte-identical retrieved_context & draft_v1 for Controlled Paired Branching")
+    parser.add_argument("--branch-source-arm", default="S3-Surgical", help="Source arm inside --branch-from-jsonl")
     args = parser.parse_args()
 
     os.makedirs(os.path.dirname(args.output), exist_ok=True)
@@ -330,8 +356,21 @@ def main() -> None:
     if args.limit > 0:
         topics = topics[: args.limit]
 
+    branch_map: Dict[str, Dict[str, Any]] = {}
+    if args.branch_from_jsonl:
+        with open(args.branch_from_jsonl, "r", encoding="utf-8") as bf:
+            for line in bf:
+                if not line.strip():
+                    continue
+                rec = json.loads(line)
+                if rec.get("system_arm") == args.branch_source_arm:
+                    branch_map[str(rec["topic_id"])] = rec
+        print(f"Loaded {len(branch_map)} branch source records ({args.branch_source_arm}) from {args.branch_from_jsonl}")
+
     local_verifier = LocalClaimVerifier(args.verifier_checkpoint) if args.verifier_checkpoint else None
-    frozen_index = FrozenCorpusIndex(corpus_jsonl=args.corpus, use_cross_encoder=not args.no_cross_encoder)
+    frozen_index = None if (args.branch_from_jsonl and args.arms == ["S3-Surgical-Local"]) else FrozenCorpusIndex(corpus_jsonl=args.corpus, use_cross_encoder=not args.no_cross_encoder)
+    if args.no_resume and os.path.isfile(args.output):
+        os.remove(args.output)
     completed = set() if args.no_resume else load_completed_keys(args.output)
     total_jobs = len(topics) * len(args.arms)
     job_idx = 0
@@ -362,6 +401,7 @@ def main() -> None:
                     frozen_index=frozen_index,
                     max_retries=args.max_retries,
                     local_verifier=local_verifier,
+                    branch_source_record=branch_map.get(str(item["id"])) if arm == "S3-Surgical-Local" else None,
                 )
                 with open(args.output, "a", encoding="utf-8") as out_f:
                     out_f.write(json.dumps(rec, ensure_ascii=False) + "\n")
